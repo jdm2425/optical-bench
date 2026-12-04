@@ -235,7 +235,8 @@ function nudgeOptics([horizontal, vertical]) {
     }
   });
   const direction = horizontal ? (horizontal > 0 ? 'right' : 'left') : (vertical > 0 ? 'down' : 'up');
-  $('coordinate-readout').textContent = 'Moved ' + moves.length +
+  const status = $('nudge-status') ?? $('coordinate-readout');
+  status.textContent = 'Moved ' + moves.length +
     (moves.length === 1 ? ' component ' : ' components ') + step + ' mm ' + direction;
 }
 
