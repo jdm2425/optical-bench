@@ -1,0 +1,46 @@
+# Optical Bench
+
+Optical Bench runs in a browser with a local static server and uses millimetres for position and degrees for rotation. The app has no package dependencies.
+
+## Open the app
+
+On Windows, double-click [start-optical-bench.cmd](start-optical-bench.cmd). It uses Python 3 and opens your default browser. Keep the terminal open while using the app.
+
+From a terminal in this folder, run `python3 serve.py` (or `py -3 serve.py` on Windows) and visit [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Use the same browser profile and address to reopen its autosaved project. Each browser origin has its own IndexedDB store.
+
+## Work with the bench
+
+- Drag a library component onto the canvas, or click it to add it near the centre. Select and drag optics to move them. Drag the round handle to rotate, or hold Shift while rotating to snap to 15°. The inspector accepts exact X, Y and rotation values. The canvas uses X rightward, Y downward and positive rotation clockwise.
+- Scroll to zoom around the pointer. Use the hand tool or hold Space to pan. Press F to fit the layout. The Grid and Snap controls work independently. Set the snap interval in Project notes. Undo or redo a drag as one edit with Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z. Duplicate with Ctrl/Cmd+D and delete with Delete.
+- Open **Lab record** on a selected optic to edit its notes, dated measurements and attachments. The crystal also has fields for material, cut, orientation and thickness. Add a measured spectrum as an image or as a two-column CSV or TSV with an optional header such as `Wavelength (nm),Intensity (a.u.)`. Edit axis names and units under the chart. Image uploads support PNG, JPEG, WebP, GIF and AVIF up to 15 MB each.
+- Open **Project notes** from the project title or inspector toolbar. Use the pin tool to place a location note. Each pin has an **Include in publication figure** checkbox.
+- **Save project** downloads editable JSON with the layout, styles, notes, measurements and attachments. Use **Open** to import it. Browser-local autosave also includes attachments. Use a portable project file to transfer the setup to another browser or machine.
+- **Figure** sets the style, background, ray colour, stroke, arrows, label placement and crop in bench coordinates. Switching style packages applies the package’s default ray colour. Use **Fit to content** to fit optics, labels and included pins. **Export figure** previews and downloads an editable SVG. The SVG uses groups for rays, beam arrows, optics, component labels and included annotations.
+
+## Reflective optics and wavelength conversion
+
+- **Curved mirror** traces a spherical surface. Set a positive focal length for a concave mirror and a negative one for a convex mirror. The signed curvature radius is twice the focal length. The clear aperture is the width along the centre tangent. The reflective face points opposite the rotation axis. [Spherical mirrors](https://openstax.org/books/university-physics-volume-3/pages/2-2-spherical-mirrors)
+- **OAP mirror** takes the reflected focal length, measured from the mirror centre to the focus, and a signed off-axis angle. The mirror rotation is the direction of the centre normal in bench coordinates. To focus a collimated beam, set rotation to the beam direction plus half the signed off-axis angle. For a beam travelling right, a rotation of 45° and an off-axis angle of 90° focus upward. A negative off-axis angle folds to the other side when the rotation is adjusted to match. [Off-axis parabolic mirror geometry](https://www.edmundoptics.com/knowledge-center/application-notes/optics/off-axis-parabolic-mirror-selection-guide)
+- **Crystal → Optics → Wavelength outputs** adds up to eight collinear output channels. Each can match a specific input wavelength in nm or any input when left blank. Conversion applies to the transmitted power, with the remaining share continuing at its original wavelength. If the matching shares exceed 100%, the model scales them proportionally. Enter your own conversion fractions. The model uses those fractions directly, while the lab record holds measured values and crystal specifications.
+- **Dichroic mirror** reflects within the reflection centre ± half the bandwidth, including the endpoints. The in-band and out-of-band reflection percentages control how much power reflects. The balance transmits. With zero bandwidth, the selected centre wavelength is matched exactly.
+- Load **Frequency doubling and separation** to see a 1064 nm pump, a 532 nm conversion channel, a dichroic and an OAP focus. Read simulated power by wavelength on each detector. Use **Figure → Colour rays by wavelength** to distinguish the channels on the bench and in SVG exports. UV and IR use false colours.
+
+## Extend the libraries
+
+### Components
+
+1. Add a stable key in [library.js](dist/js/library.js). Give the definition a display name, prefix, category, symbol ID, behavior ID, inspector description and a parameter schema. Numeric fields specify defaults, units and ranges. Optional `recordFields` specify component-specific lab fields.
+2. Reuse an existing behavior or add one in [trace.js](dist/js/trace.js). A behavior receives the ray, optic, normal, tangent, signed incident normal velocity, local hit offset and parameters. Return outgoing direction vectors and power fractions, and provide a wavelength in nm when a branch changes it. The engine handles finite surface intersection, branch propagation and spectral power. The default surface span uses `params.diameter`. Curved surface intersections are defined in [reflectors.js](dist/js/reflectors.js).
+3. Reuse an SVG symbol or add one to the `symbols` map in [render.js](dist/js/render.js). The renderer calls it with the optic and its half-aperture. Draw around the origin in local millimetres, with the normal along +X and the surface along Y.
+
+Keep type IDs and parameter keys stable so existing portable projects remain readable. When a format change requires migration, extend `normalizeProject` in [project.js](dist/js/project.js). Editable example layouts are in [presets.js](dist/js/presets.js).
+
+### Styles
+
+Add a package with a stable key in [styles.js](dist/js/styles.js). Set the display name, default ray, ink, label and pin colours, and optional stroke/fill palette entries keyed by symbol ID. An optional `symbols` map can override the vector drawing for individual symbol IDs with the same drawing contract. The new package appears in Figure settings. Style changes operate only on the renderer and figure settings.
+
+## Ray models
+
+The tracer propagates geometric rays and power in 2D. Mirror and splitter surfaces have finite apertures. Lenses apply the paraxial thin-lens slope change. Lasers assign the starting wavelength. Filters attenuate all wavelengths by a fixed percentage. Crystal conversion and dichroic splitting use the user-entered parameters. The Michelson preset traces each arm as a separate geometric branch. Screen and detector readouts report intercepted simulated power and ray hits. A depth and segment limit bounds repeated reflections.
+
+The editor controller is in [editor.js](dist/js/editor.js), with viewport logic in [canvas.js](dist/js/canvas.js), inspector views in [inspector.js](dist/js/inspector.js), and browser storage and project import in [project.js](dist/js/project.js).

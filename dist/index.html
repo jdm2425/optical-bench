@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A local 2D optical layout editor with live ray tracing, publication SVGs and lab records.">
+  <meta name="theme-color" content="#f7f8fc">
+  <link rel="icon" href="bench.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="bench.css">
+  <title>Optical Bench</title>
+</head>
+<body>
+  <header class="app-header">
+    <div class="identity">
+      <span class="brand-icon" data-icon="logo"></span>
+      <div class="brand-text">Optical Bench<span>2D</span></div>
+    </div>
+    <div class="header-divider"></div>
+    <button class="project-title" id="project-title" data-action="project-notes" title="Edit project name and notes"></button>
+    <div class="file-actions">
+      <span class="save-status" id="save-status" role="status"><i></i><span>Loading…</span></span>
+      <button class="button bare open-button" data-action="open-project" title="Open portable project"><span data-icon="folder"></span><span>Open</span></button>
+      <button class="button secondary save-button" data-action="save-project" title="Download the editable project with its lab records"><span data-icon="save"></span><span>Save project</span></button>
+      <button class="button primary export-button" data-action="export-figure" title="Preview and download the publication SVG"><span data-icon="export"></span><span>Export figure</span></button>
+    </div>
+  </header>
+
+  <main class="app-layout" id="app-layout">
+    <aside class="library" aria-labelledby="library-heading">
+      <div class="library-top">
+        <h1 id="library-heading">Component library</h1>
+        <label class="library-search"><span data-icon="search"></span><input id="library-search" type="search" aria-label="Search components" placeholder="Find a component…"></label>
+      </div>
+      <div class="library-items" id="library-items"></div>
+      <div class="library-footer">
+        <button class="button preset-button" data-action="presets" title="Load preset"><span data-icon="layers"></span><span>Load preset</span><span class="end-icon" data-icon="chevron"></span></button>
+        <button class="button quiet clear-button" data-action="clear" title="Clear all"><span data-icon="trash"></span><span>Clear all</span></button>
+      </div>
+    </aside>
+
+    <section class="workbench" aria-label="Optical workspace">
+      <div class="bench-toolbar" aria-label="Canvas tools">
+        <div class="toolbar-left">
+          <div class="tool-group">
+            <button class="tool active" data-action="tool-select" aria-label="Select" title="Select and move (V)" aria-pressed="true" data-icon="pointer"></button>
+            <button class="tool" data-action="tool-pan" aria-label="Pan" title="Pan (H or hold Space)" aria-pressed="false" data-icon="hand"></button>
+            <button class="tool" data-action="tool-pin" aria-label="Place annotation pin" title="Place annotation pin (P)" aria-pressed="false" data-icon="pin"></button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="tool-group history-tools">
+            <button class="tool" data-action="undo" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" data-icon="undo" disabled></button>
+            <button class="tool" data-action="redo" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" data-icon="redo" disabled></button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="tool text-tool active" data-action="grid" aria-pressed="true" aria-label="Grid" title="Show grid"><span data-icon="grid"></span><span>Grid</span></button>
+          <button class="tool text-tool" data-action="snap" aria-pressed="false" aria-label="Snap" title="Snap positions to grid"><span data-icon="snap"></span><span>Snap</span></button>
+          <div class="toolbar-divider"></div>
+          <button class="tool text-tool" data-action="figure-settings" aria-pressed="false" aria-label="Figure settings" title="Figure settings"><span data-icon="sliders"></span><span>Figure</span></button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg id="canvas" class="bench-canvas" role="img" aria-label="Optical bench layout"></svg>
+        <svg id="rulers" class="rulers" aria-hidden="true"></svg>
+        <div class="trace-pill"><span data-icon="live"></span><span>Live ray trace</span><i></i></div>
+        <div class="canvas-empty" id="canvas-empty" hidden>
+          <span data-icon="target"></span><strong>Start an optical layout</strong><p>Drag a component onto the bench or load a preset.</p>
+          <button class="button secondary" data-action="presets">Load preset</button>
+        </div>
+        <div class="canvas-tool-hint" id="canvas-tool-hint" hidden>Click the bench to place a pin</div>
+        <div class="scale" id="scale"><div></div><span>100 mm</span></div>
+        <div class="zoom-controls" aria-label="Zoom controls">
+          <button class="tool" data-action="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+          <button class="zoom-level" id="zoom-level" data-action="zoom-reset" title="Reset to 100%">100%</button>
+          <button class="tool" data-action="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+          <div class="toolbar-divider"></div>
+          <button class="tool" data-action="fit" aria-label="Fit layout" title="Fit layout (F)" data-icon="fit"></button>
+        </div>
+      </div>
+      <footer class="bench-status">
+        <span class="bench-count"><span class="status-light"></span><span id="scene-stats"></span></span>
+        <span id="coordinate-readout" class="coordinate-readout">mm · °</span>
+      </footer>
+    </section>
+
+    <aside class="inspector" aria-label="Inspector">
+      <div class="inspector-top">
+        <h2>Inspector</h2>
+        <div id="inspector-actions" class="inspector-actions"></div>
+      </div>
+      <div class="inspector-selection" id="inspector-selection"></div>
+      <div class="inspector-tabs" id="inspector-tabs"></div>
+      <div id="inspector-content" class="inspector-content"></div>
+    </aside>
+  </main>
+
+  <input type="file" id="project-file" accept=".json,application/json" hidden>
+  <input type="file" id="attachment-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden>
+  <input type="file" id="spectrum-file" accept=".csv,.tsv,text/csv,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <script type="module" src="js/editor.js"></script>
+</body>
+</html>
