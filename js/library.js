@@ -1,3 +1,5 @@
+import { FIBRE_ROUTE_LIMIT, normalizeFibreBends } from './fibre.js';
+
 const number = (key, label, value, unit, min, max, step = 'any') =>
   ({ key, label, default: value, unit, min, max, step, kind: 'number' });
 const diameter = (value) => number('diameter', 'Clear aperture', value, 'mm', 1, 1000);
@@ -31,6 +33,20 @@ export const components = {
     model: 'Plane reflection',
     description: 'Reflects rays about the surface normal. Rays outside the clear aperture pass by the optic.',
     parameters: [diameter(62), reflectivity()],
+  },
+  fibre: {
+    name: 'Fibre link', prefix: 'Fibre', category: 'Steering & shaping',
+    symbol: 'fibre', behavior: 'fibre',
+    model: 'Diagram or ideal fibre transmission',
+    description: 'Ideal transmission accepts forward rays within the input opening. The output keeps the input wavelengths and emits along its set angle with the specified transmission.',
+    parameters: [
+      { key: 'bends', kind: 'fibreBends' },
+      { key: 'traceFibre', kind: 'flag' },
+      number('outputX', 'Output X from input', 140, 'mm', -FIBRE_ROUTE_LIMIT, FIBRE_ROUTE_LIMIT),
+      number('outputY', 'Output Y from input', 0, 'mm', -FIBRE_ROUTE_LIMIT, FIBRE_ROUTE_LIMIT),
+      number('outputAngle', 'Output angle relative to input', 0, '°', -360, 360),
+      number('diameter', 'Input opening', 6, 'mm', 0.001, 1000), transmission(),
+    ],
   },
   'roof-retroreflector': {
     name: 'Roof retroreflector', prefix: 'Roof mirror', category: 'Steering & shaping',
@@ -156,6 +172,8 @@ export function makeWavelengthOutput(values = {}) {
 export function componentParameters(type, values = {}) {
   return Object.fromEntries(components[type].parameters.map((field) => {
     const value = values?.[field.key];
+    if (field.kind === 'fibreBends') return [field.key, normalizeFibreBends(value)];
+    if (field.kind === 'flag') return [field.key, value === true];
     if (field.kind === 'wavelengthOutputs') {
       const outputs = Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
       return [field.key, outputs.slice(0, MAX_WAVELENGTH_OUTPUTS).map(makeWavelengthOutput)];

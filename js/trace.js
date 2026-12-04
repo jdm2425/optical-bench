@@ -1,3 +1,4 @@
+import { fibreWorld } from './fibre.js';
 import { components, opticSpan } from './library.js';
 import { angledMirrorFaces, intersectReflector } from './reflectors.js';
 
@@ -43,6 +44,13 @@ export const behaviors = {
     const slope = dot(ray.direction, tangent) / Math.abs(normalVelocity);
     const axis = sum({ x: 0, y: 0 }, normal, Math.sign(normalVelocity));
     return [{ direction: unit(sum(axis, tangent, slope - offset / params.focalLength)), fraction: 1 }];
+  },
+  fibre({ optic, params }) {
+    return [{
+      origin: fibreWorld(optic, { x: params.outputX, y: params.outputY }),
+      direction: opticAxes(optic.angle + params.outputAngle).normal,
+      fraction: params.transmission / 100,
+    }];
   },
   transmit({ ray, params }) {
     return [{ direction: ray.direction, fraction: params.transmission / 100 }];
@@ -101,7 +109,8 @@ function nearestHit(ray, surfaces) {
       continue;
     }
     const normalVelocity = dot(ray.direction, normal);
-    if (Math.abs(normalVelocity) < EPSILON || (face && normalVelocity >= 0)) continue;
+    if (Math.abs(normalVelocity) < EPSILON || (face && normalVelocity >= 0) ||
+      (optic.type === 'fibre' && normalVelocity <= 0)) continue;
     const origin = face ? sum(ray.origin, face.from, -1) : localOrigin;
     const distance = -dot(origin, normal) / normalVelocity;
     if (distance < EPSILON || (nearest && distance >= nearest.distance)) continue;
@@ -138,7 +147,8 @@ export function traceScene(optics) {
     hits: 0, power: 0, spectrum: new Map(), outputSpectrum: new Map(),
   }]));
   const sources = optics.filter((optic) => components[optic.type].behavior === 'emit');
-  const surfaces = optics.filter((optic) => components[optic.type].behavior !== 'emit')
+  const surfaces = optics.filter((optic) => components[optic.type].behavior !== 'emit' &&
+    (optic.type !== 'fibre' || optic.params.traceFibre))
     .flatMap(traceSurfaces);
   const queue = sources.flatMap(emit);
   let truncated = false;
@@ -177,7 +187,7 @@ export function traceScene(optics) {
         continue;
       }
       queue.push({
-        origin: hit.point, direction: branch.direction, power, wavelength,
+        origin: branch.origin ?? hit.point, direction: branch.direction, power, wavelength,
         relative: ray.relative * branch.fraction, main: ray.main, previous: hit.surface, depth: ray.depth + 1,
       });
     }
