@@ -10,8 +10,8 @@ import { styles } from './styles.js';
 import { icon } from './icons.js';
 import { button, inspectorMarkup, simulatedMarkup, spectrumChart, tool } from './inspector.js';
 import {
-  benchPosition, download, emptyRecord, fileStem, finite, imageFromFile, normalizeProject,
-  parseSpectrum, readAutosave, writeAutosave,
+  benchPosition, download, emptyRecord, fileStem, finite, formatBound, imageFromFile, normalizeProject,
+  parseBound, parseSpectrum, readAutosave, writeAutosave,
 } from './project.js';
 
 const $ = (id) => document.getElementById(id);
@@ -525,12 +525,14 @@ function formEdit(input) {
       break;
     case 'bounds':
       target = project.figure.bounds;
-      value = key === 'width' || key === 'height' ? finite(value, target[key], 1, 200000) : finite(value, target[key]);
+      value = parseBound(value, target[key], key, project.settings.gridMode);
       break;
     default: return;
   }
 
-  if (input.type !== 'checkbox') input.value = value ?? '';
+  if (input.type !== 'checkbox') {
+    input.value = edit === 'bounds' ? formatBound(value, project.settings.gridMode) : value ?? '';
+  }
   if (target?.[key] === value || (!target && value === '')) return;
   change(() => {
     if (!target && edit === 'record') target = getRecord(optic.id);

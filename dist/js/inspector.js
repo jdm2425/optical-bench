@@ -1,7 +1,7 @@
 import { components, labelPositions, MAX_WAVELENGTH_OUTPUTS, wavelengthOutputFields } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { escapeText as e, librarySymbol } from './render.js';
-import { emptyRecord, inchSnapOptions } from './project.js';
+import { emptyRecord, formatBound, inchSnapOptions } from './project.js';
 import { icon } from './icons.js';
 
 const titleCase = (value) => value[0].toUpperCase() + value.slice(1);
@@ -189,7 +189,10 @@ function recordContent(optic, definition, project) {
 function figureContent(project, cropVisible) {
   const figure = project.figure;
   const edit = (key) => data('figure', key);
-  const bounds = (key) => data('bounds', key);
+  const { gridMode } = project.settings;
+  const boundsUnit = gridMode === 'inch' ? 'in' : 'mm';
+  const boundField = (label, key, range) => numeric(label, formatBound(figure.bounds[key], gridMode),
+    data('bounds', key), boundsUnit, range);
   const styleOptions = Object.entries(styles).map(([key, style]) => [key, style.name]);
   return section('Appearance',
     select('Style package', figure.style, edit('style'), styleOptions) +
@@ -206,10 +209,9 @@ function figureContent(project, cropVisible) {
       select('Default placement', figure.labelPosition, edit('labelPosition'),
         labelPositions.map((value) => [value, titleCase(value)])) + check('Show labels', figure.labels, edit('labels'))) +
     section('Figure bounds',
-      group(numeric('Origin X', figure.bounds.x, bounds('x'), 'mm') +
-        numeric('Origin Y', figure.bounds.y, bounds('y'), 'mm')) +
-      group(numeric('Width', figure.bounds.width, bounds('width'), 'mm', { min: 1 }) +
-        numeric('Height', figure.bounds.height, bounds('height'), 'mm', { min: 1 })) +
+      group(boundField('Origin X', 'x') + boundField('Origin Y', 'y')) +
+      group(boundField('Width', 'width', { min: formatBound(1, gridMode) }) +
+        boundField('Height', 'height', { min: formatBound(1, gridMode) })) +
       check('Show bounds on bench', cropVisible, data('view', 'crop')) +
       '<div class="figure-action-row">' + button('fit-crop', 'Fit to content', 'crop') +
       button('export-figure', 'Preview SVG', 'export') + '</div>');

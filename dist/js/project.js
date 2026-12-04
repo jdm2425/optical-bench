@@ -19,6 +19,19 @@ export function finite(value, fallback, min = -100000, max = 100000) {
 }
 
 export const INCH_MM = 25.4;
+
+export function formatBound(value, gridMode) {
+  return gridMode === 'inch' ? Number((value / INCH_MM).toFixed(6)) : value;
+}
+
+export function parseBound(value, fallback, key, gridMode) {
+  const inches = gridMode === 'inch';
+  const millimetres = inches && value !== '' ? Number(value) * INCH_MM : value;
+  return key === 'width' || key === 'height'
+    ? finite(millimetres, fallback, 1, 200000)
+    : finite(millimetres, fallback);
+}
+
 export const inchSnapOptions = [['half', '½ inch (12.7 mm)'], ['quarter', '¼ inch (6.35 mm)']];
 export const defaultBenchSettings = {
   grid: true, snap: false, gridMode: 'inch', inchSnap: 'half', gridSize: 10,
