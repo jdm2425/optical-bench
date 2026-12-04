@@ -50,3 +50,7 @@ Add a package with a stable key in [styles.js](dist/js/styles.js). Set the displ
 The tracer propagates geometric rays and power in 2D. Mirror and splitter surfaces have finite apertures. Lenses apply the paraxial thin-lens slope change. Lasers assign the starting wavelength. Filters attenuate all wavelengths by a fixed percentage. Crystal conversion and dichroic splitting use the user-entered parameters. The Michelson preset traces each arm as a separate geometric branch. Screen and detector readouts report intercepted simulated power and ray hits. A depth and segment limit bounds repeated reflections.
 
 The editor controller is in [editor.js](dist/js/editor.js), with viewport logic in [canvas.js](dist/js/canvas.js), inspector views in [inspector.js](dist/js/inspector.js), and browser storage and project import in [project.js](dist/js/project.js).
+
+## GitHub Pages deployment
+
+Run `python3 prepare_pages.py /path/to/gh-pages-checkout` against a checkout of the deployment branch. Commit and push that checkout to `gh-pages`. The script gives each set of JavaScript and CSS assets a content-based URL and retains earlier URLs for browsers that still have their HTML cached.
