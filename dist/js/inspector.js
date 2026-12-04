@@ -256,7 +256,8 @@ export function inspectorMarkup(project, selection, panel, tab, trace, showCrop)
         [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([direction, arrow]) =>
           '<button class="button secondary mini-button" data-action="nudge" data-id="arrow' + direction +
           '" aria-label="Move ' + direction + '">' + arrow + '</button>').join('') + '</div>' +
-        '<p class="help">Step: ' + step + ' mm. Turn on Snap for larger steps. Shift-click to add or remove a component.</p>'),
+        '<p class="help">Step: ' + step + ' mm. Turn on Snap for larger steps. Shift-click to add or remove a component.</p>' +
+        '<output id="nudge-status" class="help" aria-live="polite"></output>'),
     };
   }
   if (pin) return {
