@@ -10,7 +10,7 @@ import { styles } from './styles.js';
 import { icon } from './icons.js';
 import { button, inspectorMarkup, simulatedMarkup, spectrumChart, tool } from './inspector.js';
 import {
-  download, emptyRecord, fileStem, finite, imageFromFile, normalizeProject,
+  benchPosition, download, emptyRecord, fileStem, finite, imageFromFile, normalizeProject,
   parseSpectrum, readAutosave, writeAutosave,
 } from './project.js';
 
@@ -220,11 +220,7 @@ function setTool(next) {
 }
 
 const rounded = (value) => Math.round(value * 100) / 100;
-const position = (value) => {
-  const interval = project.settings.gridSize;
-  const adjusted = project.settings.snap ? Math.round(value / interval) * interval : value;
-  return finite(rounded(adjusted), 0);
-};
+const position = (value) => benchPosition(value, project.settings);
 
 function addOptic(type, point = null) {
   if (!Object.hasOwn(components, type)) return;
@@ -516,7 +512,7 @@ function formEdit(input) {
       break;
     case 'settings':
       target = project.settings;
-      value = finite(value, target[key], 1, 1000);
+      if (key === 'gridSize') value = finite(value, target[key], 1, 1000);
       break;
     case 'pin':
       target = pin;
@@ -548,7 +544,7 @@ function formEdit(input) {
       project.figure.rayColor = '';
       inspector.querySelector('[data-key="rayColor"]').value = styles[value].ray;
     }
-  }, { full: false, retrace });
+  }, { full: edit === 'settings' && key === 'gridMode', retrace });
 
   if ((edit === 'optic' && key === 'name') || (edit === 'pin' && key === 'title')) {
     $('inspector-selection').querySelector('strong').textContent = value;

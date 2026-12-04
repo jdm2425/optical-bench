@@ -2,6 +2,7 @@ import { components, defaultParameters, opticSpan } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { reflectorProfile } from './reflectors.js';
 import { LASER_EXIT, opticAxes } from './trace.js';
+import { INCH_MM } from './project.js';
 
 export const escapeText = (value) => String(value ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '').replace(/[&<>"']/g,
   (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[character]));
@@ -278,7 +279,15 @@ function selectionMarkup(optic, scale) {
     num(handle) + '" r="' + num(12 / scale) + '"/></g>';
 }
 
-function gridMarkup(scale, gridSize) {
+function gridMarkup(scale, { gridMode, gridSize }) {
+  if (gridMode === 'inch') {
+    const radius = num(Math.min(2.5, 1.55 / scale));
+    return '<defs><pattern id="bolt-grid" x="' + -INCH_MM / 2 + '" y="' + -INCH_MM / 2 +
+      '" width="' + INCH_MM + '" height="' + INCH_MM + '" patternUnits="userSpaceOnUse">' +
+      '<circle cx="' + INCH_MM / 2 + '" cy="' + INCH_MM / 2 + '" r="' + radius +
+      '" fill="#cbd2e0"/></pattern></defs>';
+  }
+
   const minor = gridSize * Math.max(1, Math.ceil(14 / (gridSize * scale)));
   const major = minor * 5;
   return '<defs><pattern id="minor-grid" width="' + minor + '" height="' + minor +
@@ -295,8 +304,10 @@ export function editorMarkup(project, trace, bounds, scale, selection, showCrop)
   const rect = 'x="' + bounds.x + '" y="' + bounds.y + '" width="' + bounds.width + '" height="' + bounds.height + '"';
   const crop = project.figure.bounds;
   const selected = selection?.kind === 'optic' && project.optics.find((optic) => optic.id === selection.id);
-  return (project.settings.grid ? gridMarkup(scale, project.settings.gridSize) +
-    '<rect ' + rect + ' fill="url(#minor-grid)"/><rect ' + rect + ' fill="url(#major-grid)"/>' : '') +
+  const gridFill = project.settings.gridMode === 'inch'
+    ? '<rect ' + rect + ' fill="url(#bolt-grid)"/>'
+    : '<rect ' + rect + ' fill="url(#minor-grid)"/><rect ' + rect + ' fill="url(#major-grid)"/>';
+  return (project.settings.grid ? gridMarkup(scale, project.settings) + gridFill : '') +
     (showCrop ? '<rect class="crop-outline" x="' + crop.x + '" y="' + crop.y + '" width="' +
       crop.width + '" height="' + crop.height + '"/><text x="' + (crop.x + 7 / scale) + '" y="' +
       (crop.y - 8 / scale) + '" font-size="' + (10 / scale) + '" fill="#7548e9">Figure bounds</text>' : '') +
