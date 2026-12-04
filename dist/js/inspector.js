@@ -193,6 +193,7 @@ function figureContent(project, cropVisible) {
   const styleOptions = Object.entries(styles).map(([key, style]) => [key, style.name]);
   return section('Appearance',
     select('Style package', figure.style, edit('style'), styleOptions) +
+    '<a href="component-library-credits.html" target="_blank" rel="noopener">ComponentLibrary 2D credits and licence</a>' +
     select('Background', figure.background, edit('background'), [['white', 'White'], ['transparent', 'Transparent']])) +
     section('Rays',
       group(field('Uniform ray colour', figure.rayColor || styles[figure.style].ray, edit('rayColor'), { type: 'color' }) +

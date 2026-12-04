@@ -1,7 +1,9 @@
+import { componentLibrarySymbols } from './component-library-2d.js';
+
 // Style packages supply appearance only. A package may override any SVG symbol.
 export const styles = {
   colour: {
-    name: 'Colour', ink: '#293650', label: '#293650', ray: '#7447ee', pin: '#7548e9',
+    name: 'Colour (default)', ink: '#293650', label: '#293650', ray: '#7447ee', pin: '#7548e9',
     palette: {
       laser: ['#ab5332', '#fce9df'], mirror: ['#43516e', '#edf1f8'],
       'curved-mirror': ['#43516e', '#edf1f8'], oap: ['#946421', '#fcf0d9'],
@@ -10,6 +12,13 @@ export const styles = {
       crystal: ['#7851b7', '#f0e7ff'], dump: ['#4a5368', '#e4e8ef'],
       screen: ['#29796e', '#e5f6ee'], detector: ['#29796e', '#ddf3eb'],
     },
+  },
+  componentLibrary2d: {
+    name: 'ComponentLibrary 2D', ink: '#293650', label: '#293650', ray: '#7447ee', pin: '#7548e9',
+    symbols: componentLibrarySymbols,
+    attribution: '2D artwork adapted from ComponentLibrary by Alvise Vianello and gwoptics by Alexander Franzen. ' +
+      'https://github.com/amv213/ComponentLibrary · https://creativecommons.org/licenses/by-nc/4.0/ ' +
+      '· https://creativecommons.org/licenses/by-nc/3.0/ · Adapted for alignment and scaling.',
   },
   monochrome: {
     name: 'Monochrome', spectral: false, ink: '#171717', label: '#171717', ray: '#252525', pin: '#363636',

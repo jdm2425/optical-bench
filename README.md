@@ -4,6 +4,8 @@ Optical Bench runs in a browser with a local static server and uses millimetres 
 
 ## Open the app
 
+[Open Optical Bench on GitHub Pages](https://jdm2425.github.io/optical-bench/). To carry a project between the hosted app and a local copy, use **Save project** and then **Open**.
+
 On Windows, double-click [start-optical-bench.cmd](start-optical-bench.cmd). It uses Python 3 and opens your default browser. Keep the terminal open while using the app.
 
 From a terminal in this folder, run `python3 serve.py` (or `py -3 serve.py` on Windows) and visit [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Use the same browser profile and address to reopen its autosaved project. Each browser origin has its own IndexedDB store.
@@ -24,6 +26,10 @@ From a terminal in this folder, run `python3 serve.py` (or `py -3 serve.py` on W
 - **Crystal → Optics → Wavelength outputs** adds up to eight collinear output channels. Each can match a specific input wavelength in nm or any input when left blank. Conversion applies to the transmitted power, with the remaining share continuing at its original wavelength. If the matching shares exceed 100%, the model scales them proportionally. Enter your own conversion fractions. The model uses those fractions directly, while the lab record holds measured values and crystal specifications.
 - **Dichroic mirror** reflects within the reflection centre ± half the bandwidth, including the endpoints. The in-band and out-of-band reflection percentages control how much power reflects. The balance transmits. With zero bandwidth, the selected centre wavelength is matched exactly.
 - Load **Frequency doubling and separation** to see a 1064 nm pump, a 532 nm conversion channel, a dichroic and an OAP focus. Read simulated power by wavelength on each detector. Use **Figure → Colour rays by wavelength** to distinguish the channels on the bench and in SVG exports. UV and IR use false colours.
+
+## ComponentLibrary 2D skin
+
+In **Figure → Style package**, select **ComponentLibrary 2D**. Select **Colour (default)** to switch back. The skin uses the built-in symbols where it has no mapped artwork. The [artwork credits and licences](dist/component-library-credits.html) apply to the imported symbols.
 
 ## Extend the libraries
 

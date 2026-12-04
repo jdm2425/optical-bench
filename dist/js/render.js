@@ -306,10 +306,12 @@ export function editorMarkup(project, trace, bounds, scale, selection, showCrop)
 export function exportSvg(project, trace) {
   const bounds = project.figure.bounds;
   const { x, y, width, height } = bounds;
+  const { attribution } = styles[project.figure.style];
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="' + [x, y, width, height].join(' ') + '" font-family="Arial, Helvetica, sans-serif" overflow="hidden">\n' +
     '<title>' + escapeText(project.name) + '</title>\n' +
+    (attribution ? '<desc>' + escapeText(attribution) + '</desc>\n' : '') +
     '<defs><clipPath id="figure-clip"><rect x="' + x + '" y="' + y + '" width="' + width + '" height="' + height + '"/></clipPath></defs>\n' +
     (project.figure.background === 'white' ? '<rect id="background" x="' + x + '" y="' + y +
       '" width="' + width + '" height="' + height + '" fill="#fff"/>\n' : '') +
