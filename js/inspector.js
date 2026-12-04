@@ -99,7 +99,8 @@ function opticsContent(optic, definition, trace) {
       select('Label position', optic.label, data('optic', 'label'),
         [['default', 'Figure default'], ...labelPositions.map((value) => [value, titleCase(value)]), ['hidden', 'Hidden']]));
   return section('Component', field('Name', optic.name, data('optic', 'name'), { length: 120 })) +
-    section('Position & angle', transform) +
+    section('Position & angle', transform +
+      '<p class="help">Drag the rotation handle to snap to 5°. Hold Shift for free rotation.</p>') +
     section('Optical parameters', group(parameters.join(''))) +
     (optic.params.outputs ? wavelengthOutputs(optic.params.outputs) : '') +
     section('Ray model', model) +

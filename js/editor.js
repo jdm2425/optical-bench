@@ -623,9 +623,8 @@ canvas.addEventListener('pointermove', (event) => {
     view.center = { x: initial.x - dx / view.scale, y: initial.y - dy / view.scale };
   } else if (mode === 'rotate') {
     const angle = Math.atan2(point.y - item.y, point.x - item.x) - Math.atan2(start.y - item.y, start.x - item.x);
-    let degrees = initial.angle + angle * 180 / Math.PI;
-    if (event.shiftKey) degrees = Math.round(degrees / 15) * 15;
-    item.angle = normalizeAngle(rounded(degrees));
+    const degrees = initial.angle + angle * 180 / Math.PI;
+    item.angle = normalizeAngle(event.shiftKey ? rounded(degrees) : Math.round(degrees / 5) * 5);
   } else {
     item.x = position(initial.x + dx / view.scale);
     item.y = position(initial.y + dy / view.scale);

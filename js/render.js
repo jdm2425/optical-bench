@@ -276,7 +276,7 @@ function selectionMarkup(optic, scale) {
     '<circle class="rotation-handle" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
     num(handle) + '" r="' + num(5.2 / scale) + '"/>' +
     '<circle class="rotation-hit" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
-    num(handle) + '" r="' + num(12 / scale) + '"/></g>';
+    num(handle) + '" r="' + num(12 / scale) + '"><title>Rotate in 5° steps. Hold Shift for free rotation.</title></circle></g>';
 }
 
 function gridMarkup(scale, { gridMode, gridSize }) {
