@@ -6,7 +6,7 @@
   <meta name="description" content="A local 2D optical layout editor with live ray tracing, publication SVGs and lab records.">
   <meta name="theme-color" content="#f7f8fc">
   <link rel="icon" href="bench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="release-assets/e9a977d71bd93238/bench.css">
+  <link rel="stylesheet" href="release-assets/7fbfba14663b8983/bench.css">
   <title>Optical Bench</title>
 </head>
 <body>
@@ -43,6 +43,7 @@
         <div class="toolbar-left">
           <div class="tool-group">
             <button class="tool active" data-action="tool-select" aria-label="Select" title="Select and move (V)" aria-pressed="true" data-icon="pointer"></button>
+            <button class="tool" data-action="tool-multi" aria-label="Select multiple" title="Click components to add or remove them from the selection" aria-pressed="false" data-icon="layers"></button>
             <button class="tool" data-action="tool-pan" aria-label="Pan" title="Pan (H or hold Space)" aria-pressed="false" data-icon="hand"></button>
             <button class="tool" data-action="tool-pin" aria-label="Place annotation pin" title="Place annotation pin (P)" aria-pressed="false" data-icon="pin"></button>
           </div>
@@ -60,7 +61,7 @@
         </div>
       </div>
       <div class="canvas-wrap" id="canvas-wrap">
-        <svg id="canvas" class="bench-canvas" role="img" aria-label="Optical bench layout"></svg>
+        <svg id="canvas" class="bench-canvas" tabindex="0" role="img" aria-label="Optical bench layout"></svg>
         <svg id="rulers" class="rulers" aria-hidden="true"></svg>
         <div class="trace-pill"><span data-icon="live"></span><span>Live ray trace</span><i></i></div>
         <div class="canvas-empty" id="canvas-empty" hidden>
@@ -99,6 +100,6 @@
   <input type="file" id="spectrum-file" accept=".csv,.tsv,text/csv,text/tab-separated-values,image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-  <script type="module" src="release-assets/e9a977d71bd93238/js/editor.js"></script>
+  <script type="module" src="release-assets/7fbfba14663b8983/js/editor.js"></script>
 </body>
 </html>

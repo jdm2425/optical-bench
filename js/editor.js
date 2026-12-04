@@ -142,7 +142,7 @@ function renderLibrary() {
 function syncToolbar() {
   for (const [action, active] of Object.entries({
     grid: project.settings.grid, snap: project.settings.snap, 'figure-settings': panel === 'figure',
-    'tool-select': activeTool === 'select', 'tool-pan': activeTool === 'pan', 'tool-pin': activeTool === 'pin',
+    'tool-select': activeTool === 'select', 'tool-multi': activeTool === 'multi', 'tool-pan': activeTool === 'pan', 'tool-pin': activeTool === 'pin',
   })) {
     const control = document.querySelector('[data-action="' + action + '"]');
     control.classList.toggle('active', active);
@@ -150,7 +150,9 @@ function syncToolbar() {
   }
   document.querySelector('[data-action="undo"]').disabled = !past.length;
   document.querySelector('[data-action="redo"]').disabled = !future.length;
-  $('canvas-tool-hint').hidden = activeTool !== 'pin';
+  const hint = $('canvas-tool-hint');
+  hint.hidden = activeTool !== 'pin' && activeTool !== 'multi';
+  hint.textContent = activeTool === 'multi' ? 'Click components to add or remove them' : 'Click the bench to place a pin';
   canvas.dataset.tool = space ? 'pan' : activeTool;
 }
 
@@ -218,6 +220,7 @@ function toggleOptic(id) {
 }
 
 function nudgeOptics([horizontal, vertical]) {
+  if (selection?.kind !== 'optic') return;
   const ids = selection.ids ?? [selection.id];
   const step = project.settings.snap ? benchSnapInterval(project.settings) : 0.01;
   const moves = project.optics.filter(({ id }) => ids.includes(id)).map((optic) => ({
@@ -231,6 +234,9 @@ function nudgeOptics([horizontal, vertical]) {
       optic.y = y;
     }
   });
+  const direction = horizontal ? (horizontal > 0 ? 'right' : 'left') : (vertical > 0 ? 'down' : 'up');
+  $('coordinate-readout').textContent = 'Moved ' + moves.length +
+    (moves.length === 1 ? ' component ' : ' components ') + step + ' mm ' + direction;
 }
 
 function showPanel(next) {
@@ -333,6 +339,7 @@ function openPresets() {
 
 function saveProject() {
   if (document.activeElement?.matches('[data-edit]')) document.activeElement.blur();
+  canvas.focus({ preventScroll: true });
   download(JSON.stringify(project, null, 2), 'application/json', fileStem(project.name) + '.optical-bench.json');
   toast('Project downloaded with lab records');
 }
@@ -407,12 +414,19 @@ const actions = {
   'close-panel'() { showCrop = false; showPanel('selection'); },
   'figure-settings'() { showCrop = panel !== 'figure'; showPanel(panel === 'figure' ? 'selection' : 'figure'); },
   'tool-select': () => setTool('select'),
+  'tool-multi': () => setTool(activeTool === 'multi' ? 'select' : 'multi'),
+  nudge(id) {
+    const direction = arrowDirections.get(id);
+    if (direction) nudgeOptics(direction);
+    canvas.focus({ preventScroll: true });
+  },
   'tool-pan': () => setTool('pan'),
   'tool-pin': () => setTool('pin'),
   undo: () => restore(past, future),
   redo: () => restore(future, past),
   grid: () => change(() => { project.settings.grid = !project.settings.grid; }, { full: false, retrace: false }),
-  snap: () => change(() => { project.settings.snap = !project.settings.snap; }, { full: false, retrace: false }),
+  snap: () => change(() => { project.settings.snap = !project.settings.snap; },
+    { full: panel === 'selection' && selection?.ids?.length > 1, retrace: false }),
   'zoom-in'() { view.zoom(1.22); draw(); },
   'zoom-out'() { view.zoom(1 / 1.22); draw(); },
   'zoom-reset'() { view.zoom(1 / view.scale); draw(); },
@@ -615,6 +629,7 @@ canvas.addEventListener('pointerdown', (event) => {
   const pan = event.button === 1 || space || activeTool === 'pan';
   // Commit a focused field before the inspector changes or a drag starts.
   if (document.activeElement?.matches('[data-edit]')) document.activeElement.blur();
+  canvas.focus({ preventScroll: true });
   if (!pan && activeTool === 'pin') {
     event.preventDefault();
     placePin(start);
@@ -625,7 +640,7 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   event.preventDefault();
-  if (!pan && event.shiftKey && hitOptic && !rotation && !hitPin) {
+  if (!pan && (event.shiftKey || activeTool === 'multi') && hitOptic && !rotation && !hitPin) {
     toggleOptic(hitOptic);
     return;
   }
