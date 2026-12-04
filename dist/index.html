@@ -43,6 +43,7 @@
         <div class="toolbar-left">
           <div class="tool-group">
             <button class="tool active" data-action="tool-select" aria-label="Select" title="Select and move (V)" aria-pressed="true" data-icon="pointer"></button>
+            <button class="tool" data-action="tool-multi" aria-label="Select multiple" title="Click components to add or remove them from the selection" aria-pressed="false" data-icon="layers"></button>
             <button class="tool" data-action="tool-pan" aria-label="Pan" title="Pan (H or hold Space)" aria-pressed="false" data-icon="hand"></button>
             <button class="tool" data-action="tool-pin" aria-label="Place annotation pin" title="Place annotation pin (P)" aria-pressed="false" data-icon="pin"></button>
           </div>
@@ -60,7 +61,7 @@
         </div>
       </div>
       <div class="canvas-wrap" id="canvas-wrap">
-        <svg id="canvas" class="bench-canvas" role="img" aria-label="Optical bench layout"></svg>
+        <svg id="canvas" class="bench-canvas" tabindex="0" role="img" aria-label="Optical bench layout"></svg>
         <svg id="rulers" class="rulers" aria-hidden="true"></svg>
         <div class="trace-pill"><span data-icon="live"></span><span>Live ray trace</span><i></i></div>
         <div class="canvas-empty" id="canvas-empty" hidden>

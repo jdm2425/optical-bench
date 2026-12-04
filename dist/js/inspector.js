@@ -252,8 +252,11 @@ export function inspectorMarkup(project, selection, panel, tab, trace, showCrop)
       actions: projectTool,
       summary: selectionCard(selection.ids.length + ' components selected', 'Group selection', icon('pointer'), 'utility'),
       tabs: '',
-      content: section('', '<p class="help">Use the arrow keys to move the selection by ' + step +
-        ' mm per press. Shift-click to add or remove a component.</p>'),
+      content: section('', '<div class="figure-action-row" aria-label="Move selected components">' +
+        [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([direction, arrow]) =>
+          '<button class="button secondary mini-button" data-action="nudge" data-id="arrow' + direction +
+          '" aria-label="Move ' + direction + '">' + arrow + '</button>').join('') + '</div>' +
+        '<p class="help">Step: ' + step + ' mm. Turn on Snap for larger steps. Shift-click to add or remove a component.</p>'),
     };
   }
   if (pin) return {
