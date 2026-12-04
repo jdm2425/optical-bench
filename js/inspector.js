@@ -187,6 +187,9 @@ function recordContent(optic, definition, project) {
         '<p class="help">Attach photos of the optic or its mount.</p>'));
 }
 
+const gridTypeField = (settings) => select('Grid type', settings.gridMode, data('settings', 'gridMode'),
+  [['inch', '1-inch bolt holes'], ['metric', 'Metric grid']]);
+
 function figureContent(project, cropVisible) {
   const figure = project.figure;
   const edit = (key) => data('figure', key);
@@ -210,6 +213,7 @@ function figureContent(project, cropVisible) {
       select('Default placement', figure.labelPosition, edit('labelPosition'),
         labelPositions.map((value) => [value, titleCase(value)])) + check('Show labels', figure.labels, edit('labels'))) +
     section('Figure bounds',
+      gridTypeField(project.settings) +
       group(boundField('Origin X', 'x') + boundField('Origin Y', 'y')) +
       group(boundField('Width', 'width', { min: formatBound(1, gridMode) }) +
         boundField('Height', 'height', { min: formatBound(1, gridMode) })) +
@@ -233,8 +237,7 @@ export function inspectorMarkup(project, selection, panel, tab, trace, showCrop)
     content: section('', field('Project name', project.name, data('project', 'name'), { length: 120 }) +
       textarea('Notes', project.notes, data('project', 'notes'), 'Record the setup, purpose or alignment procedure…')) +
       section('Bench grid',
-        select('Grid type', project.settings.gridMode, data('settings', 'gridMode'),
-          [['inch', '1-inch bolt holes'], ['metric', 'Metric grid']]) +
+        gridTypeField(project.settings) +
         (project.settings.gridMode === 'inch'
           ? select('Snap interval', project.settings.inchSnap, data('settings', 'inchSnap'), inchSnapOptions)
           : numeric('Snap interval', project.settings.gridSize, data('settings', 'gridSize'), 'mm', { min: 1, max: 1000 }))) +
