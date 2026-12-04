@@ -66,3 +66,24 @@ export function intersectReflector(surface, params, origin, direction) {
   }
   return null;
 }
+
+
+// The optic origin is the ridge. Both parts share a cross-section, with opposite
+// active sides of the two legs. A solid prism also has an uncoated back.
+export function angledMirrorHalf(kind, params) {
+  return kind === 'roof' ? params.diameter / 2 : params.legLength / Math.SQRT2;
+}
+
+export function angledMirrorFaces(kind, params) {
+  const half = angledMirrorHalf(kind, params);
+  const ridge = { x: 0, y: 0 };
+  const top = { x: -half, y: -half };
+  const bottom = { x: -half, y: half };
+  const side = (kind === 'roof' ? -1 : 1) / Math.SQRT2;
+  const faces = [
+    { from: top, to: ridge, normal: { x: side, y: -side }, reflective: true },
+    { from: ridge, to: bottom, normal: { x: side, y: side }, reflective: true },
+  ];
+  if (kind === 'prism') faces.push({ from: bottom, to: top, normal: { x: -1, y: 0 }, reflective: false });
+  return faces;
+}

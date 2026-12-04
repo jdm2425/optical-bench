@@ -1,6 +1,6 @@
 import { components, defaultParameters, opticSpan } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
-import { reflectorProfile } from './reflectors.js';
+import { angledMirrorHalf, reflectorProfile } from './reflectors.js';
 import { LASER_EXIT, opticAxes } from './trace.js';
 import { INCH_MM } from './project.js';
 
@@ -41,6 +41,15 @@ const symbols = {
       const y = half * (0.72 - index * 0.36);
       return path('M5 ' + y + 'l5 -4', 'fill="none" opacity=".55" stroke-width="1.05"');
     }).join(''),
+  'roof-retroreflector': ({ optic }) => {
+    const half = optic.params.diameter / 2;
+    return path('M' + -half + ' ' + -half + 'L0 0L' + -half + ' ' + half, 'fill="none" stroke-width="2.4"');
+  },
+  'mirror-prism': ({ optic }) => {
+    const half = angledMirrorHalf('prism', optic.params);
+    return path('M' + -half + ' ' + -half + 'L0 0L' + -half + ' ' + half + 'Z') +
+      path('M' + -half + ' ' + -half + 'L0 0L' + -half + ' ' + half, 'fill="none" stroke-width="2.4"');
+  },
   'curved-mirror': ({ optic, thumbnail }) => reflectorSymbol(optic, thumbnail),
   oap: ({ optic, thumbnail }) => reflectorSymbol(optic, thumbnail),
   dichroic: ({ half }) =>
@@ -94,16 +103,21 @@ function symbolMarkup(optic, style, thumbnail = false) {
 export function librarySymbol(type) {
   const params = defaultParameters(type);
   if ('diameter' in params) params.diameter = 56;
+  if ('legLength' in params) params.legLength = 38;
   if ('opening' in params) params.opening = 19;
   const optic = { type, params };
-  const angle = ['mirror', 'curved-mirror', 'oap', 'beamsplitter', 'dichroic'].includes(type) ? 45 : 0;
+  const angle = type === 'mirror-prism' ? 180 : ['mirror', 'curved-mirror', 'oap', 'beamsplitter', 'dichroic'].includes(type) ? 45 : 0;
   const viewBox = type === 'laser' ? '-40 -39 72 78' : '-34 -38 68 76';
   return '<svg aria-hidden="true" width="26" height="26" viewBox="' + viewBox +
     '"><g transform="rotate(' + angle + ')">' + symbolMarkup(optic, styles.colour, true) + '</g></svg>';
 }
 
 function reflectorFrame(optic) {
-  const surface = components[optic.type].surface;
+  const { surface, planarFaces } = components[optic.type];
+  if (planarFaces) {
+    const half = angledMirrorHalf(planarFaces, optic.params);
+    return { left: -half, right: 0, top: -half, bottom: half };
+  }
   if (!surface) return null;
   const { min, max, at } = reflectorProfile(surface, optic.params);
   const ends = [at(min), at(max), 0];

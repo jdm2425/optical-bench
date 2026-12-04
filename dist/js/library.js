@@ -32,6 +32,20 @@ export const components = {
     description: 'Reflects rays about the surface normal. Rays outside the clear aperture pass by the optic.',
     parameters: [diameter(62), reflectivity()],
   },
+  'roof-retroreflector': {
+    name: 'Roof retroreflector', prefix: 'Roof mirror', category: 'Steering & shaping',
+    symbol: 'roof-retroreflector', behavior: 'reflect', planarFaces: 'roof',
+    model: 'Two perpendicular reflective faces',
+    description: 'Aim into the open side, off the ridge. Two reflections return the beam in the opposite direction with an in-plane offset. Adjust the offset by moving the roof across the incident beam.',
+    parameters: [number('diameter', 'Opening width', 25.4, 'mm', 1, 1000), reflectivity()],
+  },
+  'mirror-prism': {
+    name: 'Right-angle mirror prism', prefix: 'Mirror prism', category: 'Steering & shaping',
+    symbol: 'mirror-prism', behavior: 'reflect', planarFaces: 'prism', defaultAngle: -180,
+    model: 'Two externally reflective legs',
+    description: 'Aim at either coated leg, off the knife edge. At 45° incidence, that face folds the beam by 90°. The uncoated back terminates rays in this model.',
+    parameters: [number('legLength', 'Coated leg length', 25, 'mm', 1, 1000), reflectivity()],
+  },
   'curved-mirror': {
     name: 'Curved mirror', prefix: 'Curved mirror', category: 'Steering & shaping',
     symbol: 'curved-mirror', behavior: 'reflect', surface: 'sphere', defaultAngle: 0,
