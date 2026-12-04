@@ -1,3 +1,4 @@
+import { fibrePoints, fibreSegments, fibreWorld } from './fibre.js';
 import { components, defaultParameters, opticSpan } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { angledMirrorHalf, reflectorProfile } from './reflectors.js';
@@ -30,7 +31,23 @@ function reflectorSymbol(optic, thumbnail) {
     path(ticks, 'fill="none" opacity=".6"');
 }
 
+function fibrePath(params) {
+  const point = ({ x, y }) => num(x) + ' ' + num(y);
+  return 'M0 0' + fibreSegments(params).map((segment) => 'C' + segment.map(point).join(' ')).join('');
+}
+
+function fibreSymbol({ optic }) {
+  const { params } = optic;
+  const cable = fibrePath(params);
+  const connector = '<rect x="-6" y="-3.5" width="12" height="7" rx="2"/>';
+  return path(cable, 'fill="none" stroke-width="5"') +
+    path(cable, 'fill="none" stroke="#fff" stroke-width="1" opacity=".4"') + connector +
+    '<g transform="translate(' + num(params.outputX) + ' ' + num(params.outputY) +
+    ') rotate(' + num(params.outputAngle) + ')">' + connector + '</g>';
+}
+
 const symbols = {
+  fibre: fibreSymbol,
   laser: () =>
     '<rect x="-35" y="-16" width="53" height="32" rx="4"/><path d="M18-10h9v20h-9Z"/>' +
     '<path d="M-30-16v32m6-32v32M-13 0H7m-10-5v10" fill="none" opacity=".75"/>',
@@ -107,7 +124,7 @@ export function librarySymbol(type) {
   if ('opening' in params) params.opening = 19;
   const optic = { type, params };
   const angle = type === 'mirror-prism' ? 180 : ['mirror', 'curved-mirror', 'oap', 'beamsplitter', 'dichroic'].includes(type) ? 45 : 0;
-  const viewBox = type === 'laser' ? '-40 -39 72 78' : '-34 -38 68 76';
+  const viewBox = type === 'fibre' ? '-10 -14 160 70' : type === 'laser' ? '-40 -39 72 78' : '-34 -38 68 76';
   return '<svg aria-hidden="true" width="26" height="26" viewBox="' + viewBox +
     '"><g transform="rotate(' + angle + ')">' + symbolMarkup(optic, styles.colour, true) + '</g></svg>';
 }
@@ -234,7 +251,9 @@ function raysMarkup(segments, figure, style, bounds) {
 function opticMarkup(optic, style, editor) {
   const half = opticSpan(optic) / 2;
   const frame = reflectorFrame(optic) ?? { left: -15, right: 25, top: -half, bottom: half };
-  const hitbox = optic.type === 'laser'
+  const hitbox = optic.type === 'fibre'
+    ? path(fibrePath(optic.params), 'fill="none" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"')
+    : optic.type === 'laser'
     ? '<rect x="-41" y="-22" width="74" height="44" fill="transparent"/>'
     : '<rect x="' + num(Math.min(-12, frame.left)) + '" y="' + num(frame.top - 6) + '" width="' +
       num(frame.right - Math.min(-12, frame.left)) + '" height="' + num(frame.bottom - frame.top + 12) +
@@ -272,6 +291,17 @@ function layers(project, trace, bounds, editor = false, selection = null) {
       .map((pin) => pinMarkup(pin, style, editor, selection?.id === pin.id)).join('') + '</g>';
 }
 
+function fibreHandles(optic, scale) {
+  const points = fibrePoints(optic.params);
+  return points.map(({ x, y }, index) => {
+    const end = index === 0 || index === points.length - 1;
+    const label = index === 0 ? 'Fibre input' : end ? 'Fibre output' : 'Fibre bend ' + index;
+    return '<circle class="fibre-handle' + (end ? ' fibre-endpoint' : '') + '" data-fibre-point="' + index +
+      '" data-fibre-optic="' + escapeText(optic.id) + '" cx="' + num(x) + '" cy="' + num(y) +
+      '" r="' + num(6 / scale) + '"><title>Drag ' + label.toLowerCase() + '</title></circle>';
+  }).join('');
+}
+
 function selectionMarkup(optic, scale, showHandle) {
   const half = opticSpan(optic) / 2;
   const pad = 7 / scale;
@@ -290,7 +320,8 @@ function selectionMarkup(optic, scale, showHandle) {
     '<circle class="rotation-handle" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
     num(handle) + '" r="' + num(5.2 / scale) + '"/>' +
     '<circle class="rotation-hit" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
-    num(handle) + '" r="' + num(12 / scale) + '"><title>Rotate in 5° steps. Hold Shift for free rotation.</title></circle>' : '') + '</g>';
+    num(handle) + '" r="' + num(12 / scale) + '"><title>Rotate in 5° steps. Hold Shift for free rotation.</title></circle>' : '') +
+    (showHandle && optic.type === 'fibre' ? fibreHandles(optic, scale) : '') + '</g>';
 }
 
 function gridMarkup(scale, { gridMode, gridSize }) {
@@ -355,6 +386,13 @@ export function contentBounds(project, forFigure = false) {
     const reach = Math.max(LASER_EXIT + 8, radialReach + 10);
     x.push(optic.x - reach, optic.x + reach);
     y.push(optic.y - reach, optic.y + reach);
+    if (optic.type === 'fibre') {
+      for (const point of fibreSegments(optic.params).flat()) {
+        const { x: px, y: py } = fibreWorld(optic, point);
+        x.push(px - 8, px + 8);
+        y.push(py - 8, py + 8);
+      }
+    }
     if (project.figure.labels && optic.label !== 'hidden') {
       const label = labelGeometry(optic, project.figure);
       const width = optic.name.length * 8;

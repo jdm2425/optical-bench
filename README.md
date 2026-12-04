@@ -19,6 +19,12 @@ From a terminal in this folder, run `python3 serve.py` (or `py -3 serve.py` on W
 - **Save project** downloads editable JSON with the layout, styles, notes, measurements and attachments. Use **Open** to import it. Browser-local autosave also includes attachments. Use a portable project file to transfer the setup to another browser or machine.
 - **Figure** sets the style, background, ray colour, stroke, arrows, label placement and crop in bench coordinates. Switching style packages applies the package’s default ray colour. Use **Fit to content** to fit optics, labels and included pins. **Export figure** previews and downloads an editable SVG. The SVG uses groups for rays, beam arrows, optics, component labels and included annotations.
 
+## Optical fibre
+
+Add **Fibre link** from Steering & shaping. Drag either filled endpoint or the white bend handles to route the cable. **Add bend** splits the longest section, and **Remove last bend** removes the bend closest to the output in route order. Drag the cable itself to move the whole link. Rotation sets the input direction and rotates the cable. Set the output direction relative to the input in **Optical parameters**.
+
+The cable is saved with the project and included in the SVG figure. Enable **Trace ideal transmission** to capture forward rays within the input opening and emit them from the output with the specified transmission and their original wavelengths. This model uses the transmission you enter for the entire link.
+
 ## Reflective optics and wavelength conversion
 
 - **Roof retroreflector** models a hollow roof in the bench plane. At 0°, its opening faces left. Aim an incoming beam above or below the ridge to see a return on the opposite side. For head-on incidence the return is offset by twice the input ray’s distance from the ridge. Reflectivity applies at each bounce. [Thorlabs HRS1015-P01](https://www.thorlabs.com/item/HRS1015-P01)

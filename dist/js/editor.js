@@ -1,4 +1,5 @@
 import { BenchCanvas } from './canvas.js';
+import { FIBRE_BEND_LIMIT, FIBRE_ROUTE_LIMIT, fibreLocal, fibrePoints, fibreWorld, insertFibreBend } from './fibre.js';
 import {
   components, categories, makeComponent, componentId, normalizeAngle, numericParameter,
   makeWavelengthOutput, MAX_WAVELENGTH_OUTPUTS, wavelengthOutputFields,
@@ -428,6 +429,18 @@ const actions = {
   grid: () => change(() => { project.settings.grid = !project.settings.grid; }, { full: false, retrace: false }),
   snap: () => change(() => { project.settings.snap = !project.settings.snap; },
     { full: panel === 'selection' && selection?.ids?.length > 1, retrace: false }),
+  'add-fibre-bend'() {
+    const optic = selectedOptic();
+    if (optic?.type === 'fibre' && optic.params.bends.length < FIBRE_BEND_LIMIT) {
+      change(() => insertFibreBend(optic.params), { retrace: false });
+    }
+  },
+  'remove-fibre-bend'() {
+    const optic = selectedOptic();
+    if (optic?.type === 'fibre' && optic.params.bends.length) {
+      change(() => optic.params.bends.pop(), { retrace: false });
+    }
+  },
   'zoom-in'() { view.zoom(1.22); draw(); },
   'zoom-out'() { view.zoom(1 / 1.22); draw(); },
   'zoom-reset'() { view.zoom(1 / view.scale); draw(); },
@@ -534,7 +547,7 @@ function formEdit(input) {
       target = optic.params;
       retrace = true;
       const parameter = components[optic.type].parameters.find((item) => item.key === key);
-      value = value === '' ? target[key] : numericParameter(parameter, value);
+      if (parameter.kind !== 'flag') value = value === '' ? target[key] : numericParameter(parameter, value);
       if (optic.type === 'aperture' && key === 'opening') value = Math.min(value, target.diameter);
       break;
     }
@@ -606,6 +619,12 @@ function updateDragFields() {
     const { edit, key } = field.dataset;
     if (['x', 'y', 'angle'].includes(key)) field.value = (edit === 'optic' ? optic : pin)[key];
   }
+  if (optic?.type === 'fibre') {
+    for (const key of ['outputX', 'outputY']) {
+      const field = inspector.querySelector('[data-edit="parameter"][data-key="' + key + '"]');
+      if (field) field.value = optic.params[key];
+    }
+  }
 }
 
 function drawDrag() {
@@ -621,10 +640,33 @@ function drawDrag() {
   updateDragFields();
 }
 
+function moveFibreHandle(drag, dx, dy) {
+  const { item, initial, fibre } = drag;
+  const point = { x: position(fibre.start.x + dx), y: position(fibre.start.y + dy) };
+  const offset = fibreLocal(initial, point);
+  const coordinate = (value) => finite(rounded(value), 0, -FIBRE_ROUTE_LIMIT, FIBRE_ROUTE_LIMIT);
+  const output = { x: fibre.params.outputX, y: fibre.params.outputY };
+  if (fibre.index === 0) {
+    item.x = point.x;
+    item.y = point.y;
+    item.params.outputX = coordinate(output.x - offset.x);
+    item.params.outputY = coordinate(output.y - offset.y);
+    item.params.bends = fibre.params.bends.map(({ x, y }) => ({
+      x: coordinate(x - offset.x), y: coordinate(y - offset.y),
+    }));
+  } else if (fibre.index > fibre.params.bends.length) {
+    item.params.outputX = coordinate(offset.x);
+    item.params.outputY = coordinate(offset.y);
+  } else {
+    item.params.bends[fibre.index - 1] = { x: coordinate(offset.x), y: coordinate(offset.y) };
+  }
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   if (!ready || event.button > 1 || drag) return;
   const start = view.fromClient(event.clientX, event.clientY);
-  const hitOptic = event.target.closest('[data-optic]')?.dataset.optic;
+  const fibrePoint = event.target.closest('[data-fibre-point]')?.dataset;
+  const hitOptic = fibrePoint?.fibreOptic ?? event.target.closest('[data-optic]')?.dataset.optic;
   const hitPin = event.target.closest('[data-pin]')?.dataset.pin;
   const rotation = event.target.closest('[data-rotate]')?.dataset.rotate;
   const pan = event.button === 1 || space || activeTool === 'pan';
@@ -641,18 +683,22 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   event.preventDefault();
-  if (!pan && (event.shiftKey || activeTool === 'multi') && hitOptic && !rotation && !hitPin) {
+  if (!pan && (event.shiftKey || activeTool === 'multi') && hitOptic && !fibrePoint && !rotation && !hitPin) {
     toggleOptic(hitOptic);
     return;
   }
   if (!pan) choose(hitPin ? 'pin' : 'optic', hitPin || rotation || hitOptic, true);
   const item = selectedOptic() || selectedPin();
-  const mode = pan ? 'pan' : rotation ? 'rotate' : hitPin ? 'pin-move' : 'move';
+  const mode = pan ? 'pan' : fibrePoint ? 'fibre' : rotation ? 'rotate' : hitPin ? 'pin-move' : 'move';
   drag = {
     pointer: event.pointerId, mode, start, before: pan ? null : snapshot(), item,
     initial: pan ? { ...view.center } : { x: item.x, y: item.y, angle: item.angle },
     client: { x: event.clientX, y: event.clientY }, moved: false,
   };
+  if (mode === 'fibre') {
+    const index = Number(fibrePoint.fibrePoint);
+    drag.fibre = { index, params: structuredClone(item.params), start: fibreWorld(item, fibrePoints(item.params)[index]) };
+  }
   canvas.dataset.drag = mode;
   canvas.setPointerCapture(event.pointerId);
 });
@@ -669,6 +715,8 @@ canvas.addEventListener('pointermove', (event) => {
   drag.moved = true;
   if (mode === 'pan') {
     view.center = { x: initial.x - dx / view.scale, y: initial.y - dy / view.scale };
+  } else if (mode === 'fibre') {
+    moveFibreHandle(drag, dx / view.scale, dy / view.scale);
   } else if (mode === 'rotate') {
     const angle = Math.atan2(point.y - item.y, point.x - item.x) - Math.atan2(start.y - item.y, start.x - item.x);
     const degrees = initial.angle + angle * 180 / Math.PI;
@@ -685,7 +733,10 @@ function finishDrag(event, cancel = false) {
   if (pendingFrame) cancelAnimationFrame(pendingFrame);
   pendingFrame = 0;
   const { mode, item, before, initial } = drag;
-  const modified = mode !== 'pan' && (item.x !== initial.x || item.y !== initial.y || item.angle !== initial.angle);
+  const routeChanged = mode === 'fibre' &&
+    JSON.stringify(fibrePoints(item.params)) !== JSON.stringify(fibrePoints(drag.fibre.params));
+  const modified = mode !== 'pan' &&
+    (item.x !== initial.x || item.y !== initial.y || item.angle !== initial.angle || routeChanged);
   drag = null;
   delete canvas.dataset.drag;
   if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);

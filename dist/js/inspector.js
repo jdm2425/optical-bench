@@ -1,3 +1,4 @@
+import { FIBRE_BEND_LIMIT } from './fibre.js';
 import { components, labelPositions, MAX_WAVELENGTH_OUTPUTS, wavelengthOutputFields } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { escapeText as e, librarySymbol } from './render.js';
@@ -87,6 +88,18 @@ function wavelengthOutputs(outputs) {
   return section('', row('Wavelength outputs', add) + '<p class="help">' + instructions + '</p>' + items.join(''));
 }
 
+function fibreRouting(params) {
+  const bendButton = (action, label, disabled) =>
+    '<button class="button secondary mini-button" data-action="' + action + '"' +
+    (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  return section('Fibre routing',
+    '<p class="help">Drag the filled handles to move the endpoints and the white handles to shape the cable.</p>' +
+    '<div class="figure-action-row">' +
+    bendButton('add-fibre-bend', 'Add bend', params.bends.length >= FIBRE_BEND_LIMIT) +
+    bendButton('remove-fibre-bend', 'Remove last bend', !params.bends.length) + '</div>' +
+    check('Trace ideal transmission', params.traceFibre, data('parameter', 'traceFibre')));
+}
+
 function opticsContent(optic, definition, trace) {
   const parameters = definition.parameters.filter((spec) => spec.kind === 'number').map((spec) =>
     numeric(spec.label, optic.params[spec.key], data('parameter', spec.key), spec.unit, spec));
@@ -102,6 +115,7 @@ function opticsContent(optic, definition, trace) {
     section('Position & angle', transform +
       '<p class="help">Drag the rotation handle to snap to 5°. Hold Shift for free rotation.</p>' +
       '<p class="help">Shift-click to select multiple components. Use the arrow keys to move the selection.</p>') +
+    (optic.type === 'fibre' ? fibreRouting(optic.params) : '') +
     section('Optical parameters', group(parameters.join(''))) +
     (optic.params.outputs ? wavelengthOutputs(optic.params.outputs) : '') +
     section('Ray model', model) +

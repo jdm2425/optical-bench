@@ -484,3 +484,7 @@ dialog::backdrop { background: #20294661; backdrop-filter: blur(2px); }
   .trace-pill { left: 29px; top: 29px; }
   .coordinate-readout { display: none; }
 }
+
+.fibre-handle { fill: #fff; stroke: #7548e9; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
+.fibre-endpoint { fill: #7548e9; stroke: #fff; }
+.bench-canvas[data-drag="fibre"] .fibre-handle { cursor: grabbing; }
