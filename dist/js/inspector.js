@@ -1,7 +1,7 @@
 import { components, labelPositions, MAX_WAVELENGTH_OUTPUTS, wavelengthOutputFields } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { escapeText as e, librarySymbol } from './render.js';
-import { emptyRecord, formatBound, inchSnapOptions } from './project.js';
+import { benchSnapInterval, emptyRecord, formatBound, inchSnapOptions } from './project.js';
 import { icon } from './icons.js';
 
 const titleCase = (value) => value[0].toUpperCase() + value.slice(1);
@@ -100,7 +100,8 @@ function opticsContent(optic, definition, trace) {
         [['default', 'Figure default'], ...labelPositions.map((value) => [value, titleCase(value)]), ['hidden', 'Hidden']]));
   return section('Component', field('Name', optic.name, data('optic', 'name'), { length: 120 })) +
     section('Position & angle', transform +
-      '<p class="help">Drag the rotation handle to snap to 5°. Hold Shift for free rotation.</p>') +
+      '<p class="help">Drag the rotation handle to snap to 5°. Hold Shift for free rotation.</p>' +
+      '<p class="help">Shift-click to select multiple components. Use the arrow keys to move the selection.</p>') +
     section('Optical parameters', group(parameters.join(''))) +
     (optic.params.outputs ? wavelengthOutputs(optic.params.outputs) : '') +
     section('Ray model', model) +
@@ -245,6 +246,16 @@ export function inspectorMarkup(project, selection, panel, tab, trace, showCrop)
         project.pins.map((item) => button('select-pin', e(item.title), 'pin', 'bare', item.id)).join(' ') :
         '<p class="help">Use the pin tool to attach a note to a bench location.</p>'),
   };
+  if (selection?.kind === 'optic' && selection.ids?.length > 1) {
+    const step = project.settings.snap ? benchSnapInterval(project.settings) : 0.01;
+    return {
+      actions: projectTool,
+      summary: selectionCard(selection.ids.length + ' components selected', 'Group selection', icon('pointer'), 'utility'),
+      tabs: '',
+      content: section('', '<p class="help">Use the arrow keys to move the selection by ' + step +
+        ' mm per press. Shift-click to add or remove a component.</p>'),
+    };
+  }
   if (pin) return {
     actions: projectTool + tool('delete', 'Delete pin', 'trash', 'remove'),
     summary: selectionCard(pin.title, 'Annotation pin', icon('pin'), 'utility'), tabs: '',

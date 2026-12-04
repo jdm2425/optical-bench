@@ -10,7 +10,7 @@ import { styles } from './styles.js';
 import { icon } from './icons.js';
 import { button, inspectorMarkup, simulatedMarkup, spectrumChart, tool } from './inspector.js';
 import {
-  benchPosition, download, emptyRecord, fileStem, finite, formatBound, imageFromFile, normalizeProject,
+  benchPosition, benchSnapInterval, download, emptyRecord, fileStem, finite, formatBound, imageFromFile, normalizeProject,
   parseBound, parseSpectrum, readAutosave, writeAutosave,
 } from './project.js';
 
@@ -21,6 +21,10 @@ const inspector = $('inspector-content');
 const past = [];
 const future = [];
 const HISTORY_LIMIT = 50;
+const arrowDirections = new Map([
+  ['arrowleft', [-1, 0]], ['arrowright', [1, 0]],
+  ['arrowup', [0, -1]], ['arrowdown', [0, 1]],
+]);
 
 let project = presetProject('folded');
 let selection = { kind: 'optic', id: project.optics[1].id };
@@ -205,6 +209,30 @@ function choose(kind, id, keepTab = false) {
   refresh({ retrace: false });
 }
 
+function toggleOptic(id) {
+  const previous = selection?.kind === 'optic' ? selection.ids ?? [selection.id] : [];
+  const ids = previous.includes(id) ? previous.filter((selected) => selected !== id) : [...previous, id];
+  selection = ids.length ? { kind: 'optic', id: ids.at(-1), ids } : null;
+  tab = 'optics';
+  showPanel('selection');
+}
+
+function nudgeOptics([horizontal, vertical]) {
+  const ids = selection.ids ?? [selection.id];
+  const step = project.settings.snap ? benchSnapInterval(project.settings) : 0.01;
+  const moves = project.optics.filter(({ id }) => ids.includes(id)).map((optic) => ({
+    optic, x: horizontal ? Number((optic.x + horizontal * step).toFixed(9)) : optic.x,
+    y: vertical ? Number((optic.y + vertical * step).toFixed(9)) : optic.y,
+  }));
+  if (!moves.length || moves.some(({ x, y }) => Math.abs(x) > 100000 || Math.abs(y) > 100000)) return;
+  change(() => {
+    for (const { optic, x, y } of moves) {
+      optic.x = x;
+      optic.y = y;
+    }
+  });
+}
+
 function showPanel(next) {
   panel = next;
   inspector.scrollTop = 0;
@@ -246,7 +274,7 @@ function addOptic(type, point = null) {
 
 function duplicate() {
   const optic = selectedOptic();
-  if (!optic) return;
+  if (!optic || selection.ids?.length > 1) return;
   change(() => {
     const clone = makeComponent(optic.type, position(optic.x + 34), position(optic.y + 34), project.optics,
       { angle: optic.angle, params: optic.params, label: optic.label });
@@ -259,7 +287,7 @@ function duplicate() {
 }
 
 function removeSelected() {
-  if (!selection) return;
+  if (!selection || selection.ids?.length > 1) return;
   const { kind, id } = selection;
   change(() => {
     if (kind === 'optic') {
@@ -597,6 +625,10 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   event.preventDefault();
+  if (!pan && event.shiftKey && hitOptic && !rotation && !hitPin) {
+    toggleOptic(hitOptic);
+    return;
+  }
   if (!pan) choose(hitPin ? 'pin' : 'optic', hitPin || rotation || hitOptic, true);
   const item = selectedOptic() || selectedPin();
   const mode = pan ? 'pan' : rotation ? 'rotate' : hitPin ? 'pin-move' : 'move';
@@ -734,6 +766,12 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (command || event.altKey) return;
+  const direction = arrowDirections.get(key);
+  if (direction && selection?.kind === 'optic') {
+    event.preventDefault();
+    nudgeOptics(direction);
+    return;
+  }
   if (event.code === 'Space' && !event.target.closest('button')) {
     event.preventDefault();
     space = true;
