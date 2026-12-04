@@ -37,10 +37,14 @@ export const defaultBenchSettings = {
   grid: true, snap: false, gridMode: 'inch', inchSnap: 'half', gridSize: 10,
 };
 
-export function benchPosition(value, settings) {
-  const interval = settings.gridMode === 'inch'
+export function benchSnapInterval(settings) {
+  return settings.gridMode === 'inch'
     ? INCH_MM / (settings.inchSnap === 'quarter' ? 4 : 2)
     : settings.gridSize;
+}
+
+export function benchPosition(value, settings) {
+  const interval = benchSnapInterval(settings);
   const adjusted = settings.snap ? Math.round(value / interval) * interval : value;
   return finite(Math.round(adjusted * 100) / 100, 0);
 }

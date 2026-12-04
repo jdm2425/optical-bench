@@ -272,7 +272,7 @@ function layers(project, trace, bounds, editor = false, selection = null) {
       .map((pin) => pinMarkup(pin, style, editor, selection?.id === pin.id)).join('') + '</g>';
 }
 
-function selectionMarkup(optic, scale) {
+function selectionMarkup(optic, scale, showHandle) {
   const half = opticSpan(optic) / 2;
   const pad = 7 / scale;
   const isSource = optic.type === 'laser';
@@ -286,11 +286,11 @@ function selectionMarkup(optic, scale) {
   return '<g transform="translate(' + num(optic.x) + ' ' + num(optic.y) + ') rotate(' + num(optic.angle) + ')">' +
     '<rect class="selection-outline" x="' + num(bounds.x) + '" y="' + num(bounds.y) +
     '" width="' + num(bounds.w) + '" height="' + num(bounds.h) + '" rx="' + num(5 / scale) + '"/>' +
-    '<path class="rotation-stem" d="M0 ' + num(bounds.y) + 'V' + num(handle) + '"/>' +
+    (showHandle ? '<path class="rotation-stem" d="M0 ' + num(bounds.y) + 'V' + num(handle) + '"/>' +
     '<circle class="rotation-handle" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
     num(handle) + '" r="' + num(5.2 / scale) + '"/>' +
     '<circle class="rotation-hit" data-rotate="' + escapeText(optic.id) + '" cx="0" cy="' +
-    num(handle) + '" r="' + num(12 / scale) + '"><title>Rotate in 5° steps. Hold Shift for free rotation.</title></circle></g>';
+    num(handle) + '" r="' + num(12 / scale) + '"><title>Rotate in 5° steps. Hold Shift for free rotation.</title></circle>' : '') + '</g>';
 }
 
 function gridMarkup(scale, { gridMode, gridSize }) {
@@ -317,7 +317,8 @@ function gridMarkup(scale, { gridMode, gridSize }) {
 export function editorMarkup(project, trace, bounds, scale, selection, showCrop) {
   const rect = 'x="' + bounds.x + '" y="' + bounds.y + '" width="' + bounds.width + '" height="' + bounds.height + '"';
   const crop = project.figure.bounds;
-  const selected = selection?.kind === 'optic' && project.optics.find((optic) => optic.id === selection.id);
+  const ids = selection?.kind === 'optic' ? selection.ids ?? [selection.id] : [];
+  const selected = project.optics.filter(({ id }) => ids.includes(id));
   const gridFill = project.settings.gridMode === 'inch'
     ? '<rect ' + rect + ' fill="url(#bolt-grid)"/>'
     : '<rect ' + rect + ' fill="url(#minor-grid)"/><rect ' + rect + ' fill="url(#major-grid)"/>';
@@ -325,7 +326,8 @@ export function editorMarkup(project, trace, bounds, scale, selection, showCrop)
     (showCrop ? '<rect class="crop-outline" x="' + crop.x + '" y="' + crop.y + '" width="' +
       crop.width + '" height="' + crop.height + '"/><text x="' + (crop.x + 7 / scale) + '" y="' +
       (crop.y - 8 / scale) + '" font-size="' + (10 / scale) + '" fill="#7548e9">Figure bounds</text>' : '') +
-    layers(project, trace, bounds, true, selection) + (selected ? selectionMarkup(selected, scale) : '');
+    layers(project, trace, bounds, true, selection) +
+    selected.map((optic) => selectionMarkup(optic, scale, selected.length === 1)).join('');
 }
 
 export function exportSvg(project, trace) {
