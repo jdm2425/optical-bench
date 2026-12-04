@@ -1,7 +1,7 @@
 import { components, labelPositions, MAX_WAVELENGTH_OUTPUTS, wavelengthOutputFields } from './library.js';
 import { styles, wavelengthColour } from './styles.js';
 import { escapeText as e, librarySymbol } from './render.js';
-import { emptyRecord } from './project.js';
+import { emptyRecord, inchSnapOptions } from './project.js';
 import { icon } from './icons.js';
 
 const titleCase = (value) => value[0].toUpperCase() + value.slice(1);
@@ -229,7 +229,12 @@ export function inspectorMarkup(project, selection, panel, tab, trace, showCrop)
     summary: selectionCard('Project notes', 'Lab notebook', icon('notes'), 'utility'), tabs: '',
     content: section('', field('Project name', project.name, data('project', 'name'), { length: 120 }) +
       textarea('Notes', project.notes, data('project', 'notes'), 'Record the setup, purpose or alignment procedure…')) +
-      section('Bench grid', numeric('Snap interval', project.settings.gridSize, data('settings', 'gridSize'), 'mm', { min: 1, max: 1000 })) +
+      section('Bench grid',
+        select('Grid type', project.settings.gridMode, data('settings', 'gridMode'),
+          [['inch', '1-inch bolt holes'], ['metric', 'Metric grid']]) +
+        (project.settings.gridMode === 'inch'
+          ? select('Snap interval', project.settings.inchSnap, data('settings', 'inchSnap'), inchSnapOptions)
+          : numeric('Snap interval', project.settings.gridSize, data('settings', 'gridSize'), 'mm', { min: 1, max: 1000 }))) +
       section('Location notes', project.pins.length ?
         project.pins.map((item) => button('select-pin', e(item.title), 'pin', 'bare', item.id)).join(' ') :
         '<p class="help">Use the pin tool to attach a note to a bench location.</p>'),

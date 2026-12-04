@@ -1,3 +1,4 @@
+import { defaultBenchSettings } from './project.js';
 import { makeComponent } from './library.js';
 import { defaultFigure } from './styles.js';
 
@@ -64,6 +65,6 @@ export function presetProject(key) {
     optics: preset.items.map(({ type, x, y, ...extra }) => makeComponent(type, x, y, [], extra)),
     records: {}, notes: '', pins: [],
     figure: { ...defaultFigure, ...preset.figure, bounds: { ...preset.bounds } },
-    settings: { grid: true, snap: false, gridSize: 10 },
+    settings: { ...defaultBenchSettings },
   };
 }

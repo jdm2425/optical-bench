@@ -18,6 +18,20 @@ export function finite(value, fallback, min = -100000, max = 100000) {
     ? Math.min(max, Math.max(min, numeric)) : fallback;
 }
 
+export const INCH_MM = 25.4;
+export const inchSnapOptions = [['half', '½ inch (12.7 mm)'], ['quarter', '¼ inch (6.35 mm)']];
+export const defaultBenchSettings = {
+  grid: true, snap: false, gridMode: 'inch', inchSnap: 'half', gridSize: 10,
+};
+
+export function benchPosition(value, settings) {
+  const interval = settings.gridMode === 'inch'
+    ? INCH_MM / (settings.inchSnap === 'quarter' ? 4 : 2)
+    : settings.gridSize;
+  const adjusted = settings.snap ? Math.round(value / interval) * interval : value;
+  return finite(Math.round(adjusted * 100) / 100, 0);
+}
+
 export function emptyRecord() {
   return { notes: '', properties: {}, measurements: [], images: [], spectrum: null };
 }
@@ -94,7 +108,10 @@ export function normalizeProject(value) {
       .map((optic) => [optic.id, normalizeRecord(value.records[optic.id], optic.type)])),
     settings: {
       grid: value.settings?.grid !== false, snap: value.settings?.snap === true,
-      gridSize: finite(value.settings?.gridSize, 10, 1, 1000),
+      gridMode: choice(value.settings?.gridMode, ['inch', 'metric'],
+        value.settings?.gridSize === undefined ? defaultBenchSettings.gridMode : 'metric'),
+      inchSnap: choice(value.settings?.inchSnap, inchSnapOptions.map(([key]) => key), defaultBenchSettings.inchSnap),
+      gridSize: finite(value.settings?.gridSize, defaultBenchSettings.gridSize, 1, 1000),
     },
     figure: {
       style: choice(figure.style, Object.keys(styles), defaultFigure.style),
