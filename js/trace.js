@@ -1,5 +1,5 @@
 import { components, opticSpan } from './library.js';
-import { intersectReflector } from './reflectors.js';
+import { angledMirrorFaces, intersectReflector } from './reflectors.js';
 
 const EPSILON = 0.0001;
 const MAX_DEPTH = 30;
@@ -69,11 +69,26 @@ export const behaviors = {
   stop() { return []; },
 };
 
+function traceSurfaces(optic) {
+  const definition = components[optic.type];
+  const { normal, tangent } = opticAxes(optic.angle);
+  if (!definition.planarFaces) return [{ optic, normal, tangent, profile: definition.surface }];
+  const transform = ({ x, y }) => sum(sum({ x: 0, y: 0 }, normal, x), tangent, y);
+  return angledMirrorFaces(definition.planarFaces, optic.params).map((face) => {
+    const from = sum(optic, transform(face.from));
+    const edge = transform(sum(face.to, face.from, -1));
+    return {
+      optic, normal: transform(face.normal),
+      face: { from, tangent: unit(edge), length: Math.hypot(edge.x, edge.y), reflective: face.reflective },
+    };
+  });
+}
+
 function nearestHit(ray, surfaces) {
   let nearest;
   for (const surface of surfaces) {
-    if (surface.optic.id === ray.previous) continue;
-    const { optic, normal, tangent, profile } = surface;
+    if (surface === ray.previous) continue;
+    const { optic, normal, tangent, profile, face } = surface;
     const localOrigin = sum(ray.origin, optic, -1);
     if (profile) {
       const hit = intersectReflector(profile, optic.params,
@@ -81,18 +96,20 @@ function nearestHit(ray, surfaces) {
         { x: dot(ray.direction, normal), y: dot(ray.direction, tangent) });
       if (hit && (!nearest || hit.distance < nearest.distance)) {
         const hitNormal = sum({ x: normal.x * hit.normal.x, y: normal.y * hit.normal.x }, tangent, hit.normal.y);
-        nearest = { ...surface, distance: hit.distance, point: sum(ray.origin, ray.direction, hit.distance), normal: hitNormal };
+        nearest = { ...surface, distance: hit.distance, point: sum(ray.origin, ray.direction, hit.distance), normal: hitNormal, surface };
       }
       continue;
     }
     const normalVelocity = dot(ray.direction, normal);
-    if (Math.abs(normalVelocity) < EPSILON) continue;
-    const distance = -dot(localOrigin, normal) / normalVelocity;
+    if (Math.abs(normalVelocity) < EPSILON || (face && normalVelocity >= 0)) continue;
+    const origin = face ? sum(ray.origin, face.from, -1) : localOrigin;
+    const distance = -dot(origin, normal) / normalVelocity;
     if (distance < EPSILON || (nearest && distance >= nearest.distance)) continue;
     const point = sum(ray.origin, ray.direction, distance);
-    const offset = dot(sum(point, optic, -1), tangent);
-    if (Math.abs(offset) > opticSpan(optic) / 2 + EPSILON) continue;
-    nearest = { ...surface, distance, point, offset, normalVelocity };
+    const offset = face ? dot(sum(point, face.from, -1), face.tangent) : dot(sum(point, optic, -1), tangent);
+    if (face ? offset < -EPSILON || offset > face.length + EPSILON
+      : Math.abs(offset) > opticSpan(optic) / 2 + EPSILON) continue;
+    nearest = { ...surface, distance, point, offset, normalVelocity, surface };
   }
   return nearest;
 }
@@ -106,7 +123,7 @@ function emit(optic) {
     return {
       origin: sum(face, tangent, fraction * beamWidth), direction: normal,
       power: power / rayCount, wavelength, relative: 1, main: index === Math.floor(rayCount / 2),
-      previous: optic.id, depth: 0,
+      previous: null, depth: 0,
     };
   });
 }
@@ -122,7 +139,7 @@ export function traceScene(optics) {
   }]));
   const sources = optics.filter((optic) => components[optic.type].behavior === 'emit');
   const surfaces = optics.filter((optic) => components[optic.type].behavior !== 'emit')
-    .map((optic) => ({ optic, profile: components[optic.type].surface, ...opticAxes(optic.angle) }));
+    .flatMap(traceSurfaces);
   const queue = sources.flatMap(emit);
   let truncated = false;
 
@@ -140,9 +157,14 @@ export function traceScene(optics) {
     if (!hit) continue;
 
     const reading = readings[hit.optic.id];
-    reading.hits++;
-    reading.power += ray.power;
-    addSpectralPower(reading.spectrum, ray.wavelength, ray.power);
+    if (ray.previous?.optic !== hit.optic) {
+      reading.hits++;
+      reading.power += ray.power;
+      addSpectralPower(reading.spectrum, ray.wavelength, ray.power);
+    }
+    // The uncoated prism back and the exact ridge have no modeled reflected path.
+    if (hit.face && (!hit.face.reflective ||
+      Math.hypot(hit.point.x - hit.optic.x, hit.point.y - hit.optic.y) <= EPSILON)) continue;
     const behavior = components[hit.optic.type].behavior;
     const branches = behaviors[behavior]({ ...hit, ray, params: hit.optic.params });
     for (const branch of branches) {
@@ -156,7 +178,7 @@ export function traceScene(optics) {
       }
       queue.push({
         origin: hit.point, direction: branch.direction, power, wavelength,
-        relative: ray.relative * branch.fraction, main: ray.main, previous: hit.optic.id, depth: ray.depth + 1,
+        relative: ray.relative * branch.fraction, main: ray.main, previous: hit.surface, depth: ray.depth + 1,
       });
     }
   }
