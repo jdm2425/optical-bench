@@ -192,6 +192,7 @@ h1, h2, h3, p { margin: 0; }
   background: #edf1f8;
 }
 .symbol-tile.laser { background: #fbefe9; }
+.symbol-tile.fibre { background: #fff2df; }
 .symbol-tile.lens, .symbol-tile.filter { background: #eaf5fa; }
 .symbol-tile.oap { background: #fbf2df; }
 .symbol-tile.dichroic { background: #e6f4ee; }
@@ -455,10 +456,20 @@ dialog::backdrop { background: #20294661; backdrop-filter: blur(2px); }
 }
 @media (max-width: 940px) {
   .app-layout { grid-template-columns: 63px minmax(0, 1fr) 260px; }
-  .library-top, .library-group > h3, .component-item .item-name, .item-grip, .library-footer .button > span:not([data-icon]), .library-footer .end-icon { display: none; }
-  .library-items { padding-top: 9px; }
+  .library-top, .library-group > h3, .item-grip, .library-footer .button > span:not([data-icon]), .library-footer .end-icon { display: none; }
+  .library-items { padding: 8px 3px; }
   .library-group + .library-group { margin-top: 8px; padding-top: 5px; border-top: 1px solid var(--border); }
-  .component-item { justify-content: center; }
+  .component-item { flex-direction: column; gap: 2px; padding: 3px 1px; text-align: center; }
+  .component-item .item-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+    line-height: 1.15;
+  }
   .library-footer { padding: 8px; }
   .library-footer .button { justify-content: center; padding: 0; }
   .save-status { display: none; }
