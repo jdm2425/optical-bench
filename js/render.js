@@ -36,12 +36,14 @@ function fibrePath(params) {
   return 'M0 0' + fibreSegments(params).map((segment) => 'C' + segment.map(point).join(' ')).join('');
 }
 
-function fibreSymbol({ optic }) {
+function fibreSymbol({ optic, guidedColour }) {
   const { params } = optic;
   const cable = fibrePath(params);
   const connector = '<rect x="-6" y="-3.5" width="12" height="7" rx="2"/>';
   return path(cable, 'fill="none" stroke-width="5"') +
-    path(cable, 'fill="none" stroke="#fff" stroke-width="1" opacity=".4"') + connector +
+    (guidedColour
+      ? path(cable, 'class="fibre-guided-light" fill="none" stroke="' + guidedColour + '" stroke-width="2"')
+      : path(cable, 'fill="none" stroke="#fff" stroke-width="1" opacity=".4"')) + connector +
     '<g transform="translate(' + num(params.outputX) + ' ' + num(params.outputY) +
     ') rotate(' + num(params.outputAngle) + ')">' + connector + '</g>';
 }
@@ -108,13 +110,13 @@ const symbols = {
     path('M1 ' + -half + 'V' + half + 'm4 ' + -half + 'h13m-6-6 6 6-6 6', 'fill="none" opacity=".8"'),
 };
 
-function symbolMarkup(optic, style, thumbnail = false) {
+function symbolMarkup(optic, style, thumbnail = false, guidedColour) {
   const id = components[optic.type].symbol;
   const half = opticSpan(optic) / 2;
   const [stroke, fill] = style.palette?.[id] ?? [style.ink, '#f6f6f6'];
   const draw = style.symbols?.[id] ?? symbols[id];
   return '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (thumbnail ? 4 : 1.65) +
-    '" stroke-linecap="round" stroke-linejoin="round">' + draw({ half, optic, thumbnail }) + '</g>';
+    '" stroke-linecap="round" stroke-linejoin="round">' + draw({ half, optic, thumbnail, guidedColour }) + '</g>';
 }
 
 export function librarySymbol(type) {
@@ -248,7 +250,21 @@ function raysMarkup(segments, figure, style, bounds) {
     '<g id="beam-arrows" fill="' + color + '">' + arrows.join('') + '</g>';
 }
 
-function opticMarkup(optic, style, editor) {
+function fibreLightColour(reading, figure, style) {
+  let strongestWavelength;
+  let strongestPower = 0;
+  for (const [wavelength, power] of reading?.outputSpectrum ?? []) {
+    if (power > strongestPower) {
+      strongestWavelength = wavelength;
+      strongestPower = power;
+    }
+  }
+  if (!strongestPower) return undefined;
+  return figure.colourByWavelength && style.spectral !== false
+    ? wavelengthColour(strongestWavelength) : figure.rayColor || style.ray;
+}
+
+function opticMarkup(optic, style, editor, guidedColour) {
   const half = opticSpan(optic) / 2;
   const frame = reflectorFrame(optic) ?? { left: -15, right: 25, top: -half, bottom: half };
   const hitbox = optic.type === 'fibre'
@@ -261,7 +277,7 @@ function opticMarkup(optic, style, editor) {
   return '<g id="optic-' + escapeText(optic.id) + '" transform="translate(' + num(optic.x) + ' ' +
     num(optic.y) + ') rotate(' + num(optic.angle) + ')"' +
     (editor ? ' data-optic="' + escapeText(optic.id) + '" class="optic-hit"' : '') +
-    '><title>' + escapeText(optic.name) + '</title>' + (editor ? hitbox : '') + symbolMarkup(optic, style) + '</g>';
+    '><title>' + escapeText(optic.name) + '</title>' + (editor ? hitbox : '') + symbolMarkup(optic, style, false, guidedColour) + '</g>';
 }
 
 function noteLines(notes) {
@@ -285,7 +301,8 @@ function layers(project, trace, bounds, editor = false, selection = null) {
   const { figure, optics, pins } = project;
   const style = styles[figure.style];
   return raysMarkup(trace.segments, figure, style, bounds) +
-    '<g id="optics">' + optics.map((optic) => opticMarkup(optic, style, editor)).join('') + '</g>' +
+    '<g id="optics">' + optics.map((optic) => opticMarkup(optic, style, editor,
+      optic.type === 'fibre' ? fibreLightColour(trace.readings?.[optic.id], figure, style) : undefined)).join('') + '</g>' +
     '<g id="component-labels" font-size="13">' + optics.map((optic) => componentLabel(optic, figure, style)).join('') + '</g>' +
     '<g id="annotations" font-size="13">' + pins.filter((pin) => editor || pin.include)
       .map((pin) => pinMarkup(pin, style, editor, selection?.id === pin.id)).join('') + '</g>';

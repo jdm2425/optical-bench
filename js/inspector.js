@@ -65,12 +65,24 @@ function spectralReadout(label, spectrum) {
   return '<div class="sim-spectrum"><h4>' + label + '</h4><dl>' + lines + '</dl></div>';
 }
 
-export function simulatedMarkup(reading) {
+export function simulatedMarkup(reading, optic) {
+  let fibreStatus = '';
+  if (optic?.type === 'fibre') {
+    const output = [...(reading?.outputSpectrum?.values() ?? [])].reduce((total, power) => total + power, 0);
+    const message = !optic.params.traceFibre
+      ? 'Fibre tracing is off. Enable Trace ideal transmission under Fibre routing.'
+      : !reading?.hits
+        ? 'No rays reach the input. Aim a beam into the input connector along its rotation direction. Increase Input opening if needed.'
+        : output > 0
+          ? simulatedNumber.format(output) + ' mW leaves the output connector.'
+          : 'Rays reach the input, but no power leaves the output. Check the transmission setting.';
+    fibreStatus = '<p class="help fibre-status">' + e(message) + '</p>';
+  }
   const power = simulatedNumber.format(reading?.power ?? 0);
   return '<div class="sim-readout"><div class="sim-stat"><span>Incident power</span><strong>' + power +
     ' <small>mW</small></strong></div><div class="sim-stat"><span>Ray hits</span><strong>' + (reading?.hits ?? 0) +
     '</strong></div></div>' + spectralReadout('Incident wavelengths', reading?.spectrum) +
-    spectralReadout('Outgoing wavelengths', reading?.outputSpectrum);
+    spectralReadout('Outgoing wavelengths', reading?.outputSpectrum) + fibreStatus;
 }
 
 function wavelengthOutputs(outputs) {
@@ -93,7 +105,7 @@ function fibreRouting(params) {
     '<button class="button secondary mini-button" data-action="' + action + '"' +
     (disabled ? ' disabled' : '') + '>' + label + '</button>';
   return section('Fibre routing',
-    '<p class="help">Drag the filled handles to move the endpoints and the white handles to shape the cable.</p>' +
+    '<p class="help">Drag the filled handles to move the endpoints and the white handles to shape the cable. At 0°, aim a beam from the left into the input at X/Y.</p>' +
     '<div class="figure-action-row">' +
     bendButton('add-fibre-bend', 'Add bend', params.bends.length >= FIBRE_BEND_LIMIT) +
     bendButton('remove-fibre-bend', 'Remove last bend', !params.bends.length) + '</div>' +
@@ -120,7 +132,7 @@ function opticsContent(optic, definition, trace) {
     (optic.params.outputs ? wavelengthOutputs(optic.params.outputs) : '') +
     section('Ray model', model) +
     (definition.behavior === 'emit' ? '' : section('Simulated readout',
-      '<div id="simulated-readout">' + simulatedMarkup(trace.readings[optic.id]) + '</div>'));
+      '<div id="simulated-readout">' + simulatedMarkup(trace.readings[optic.id], optic) + '</div>'));
 }
 
 function measurementMarkup(measurement) {

@@ -186,6 +186,9 @@ export function traceScene(optics) {
         truncated = true;
         continue;
       }
+      if (behavior === 'fibre' && power > 0) {
+        addSpectralPower(reading.outputSpectrum, wavelength, power);
+      }
       queue.push({
         origin: branch.origin ?? hit.point, direction: branch.direction, power, wavelength,
         relative: ray.relative * branch.fraction, main: ray.main, previous: hit.surface, depth: ray.depth + 1,
