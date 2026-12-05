@@ -168,7 +168,8 @@ function renderInspector(full) {
     inspector.scrollTop = scroll;
   } else {
     const readout = $('simulated-readout');
-    if (readout && selectedOptic()) readout.innerHTML = simulatedMarkup(trace.readings[selection.id]);
+    const optic = selectedOptic();
+    if (readout && optic) readout.innerHTML = simulatedMarkup(trace.readings[optic.id], optic);
   }
   if (panel === 'figure') {
     const toggle = inspector.querySelector('[data-key="colourByWavelength"]');

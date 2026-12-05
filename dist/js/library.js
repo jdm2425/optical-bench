@@ -41,7 +41,7 @@ export const components = {
     description: 'Ideal transmission accepts forward rays within the input opening. The output keeps the input wavelengths and emits along its set angle with the specified transmission.',
     parameters: [
       { key: 'bends', kind: 'fibreBends' },
-      { key: 'traceFibre', kind: 'flag' },
+      { key: 'traceFibre', kind: 'flag', default: true },
       number('outputX', 'Output X from input', 140, 'mm', -FIBRE_ROUTE_LIMIT, FIBRE_ROUTE_LIMIT),
       number('outputY', 'Output Y from input', 0, 'mm', -FIBRE_ROUTE_LIMIT, FIBRE_ROUTE_LIMIT),
       number('outputAngle', 'Output angle relative to input', 0, '°', -360, 360),
@@ -173,7 +173,7 @@ export function componentParameters(type, values = {}) {
   return Object.fromEntries(components[type].parameters.map((field) => {
     const value = values?.[field.key];
     if (field.kind === 'fibreBends') return [field.key, normalizeFibreBends(value)];
-    if (field.kind === 'flag') return [field.key, value === true];
+    if (field.kind === 'flag') return [field.key, typeof value === 'boolean' ? value : field.default];
     if (field.kind === 'wavelengthOutputs') {
       const outputs = Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
       return [field.key, outputs.slice(0, MAX_WAVELENGTH_OUTPUTS).map(makeWavelengthOutput)];

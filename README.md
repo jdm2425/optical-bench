@@ -23,7 +23,7 @@ From a terminal in this folder, run `python3 serve.py` (or `py -3 serve.py` on W
 
 Add **Fibre link** from Steering & shaping. Drag either filled endpoint or the white bend handles to route the cable. **Add bend** splits the longest section, and **Remove last bend** removes the bend closest to the output in route order. Drag the cable itself to move the whole link. Rotation sets the input direction and rotates the cable. Set the output direction relative to the input in **Optical parameters**.
 
-The cable is saved with the project and included in the SVG figure. Enable **Trace ideal transmission** to capture forward rays within the input opening and emit them from the output with the specified transmission and their original wavelengths. This model uses the transmission you enter for the entire link.
+The cable is saved with the project and included in the SVG figure. New links start with **Trace ideal transmission** enabled. If an existing link has tracing off, enable it under **Fibre routing**. Aim a beam at the input, from the left when the fibre rotation is 0°. The tracer captures forward rays within the input opening and emit them from the output with the specified transmission and their original wavelengths. When light passes through, the cable shows a coloured trace and the inspector reports the output power. This model uses the transmission you enter for the entire link.
 
 ## Reflective optics and wavelength conversion
 
