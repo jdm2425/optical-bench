@@ -1,6 +1,7 @@
 """Stage a GitHub Pages release with content-versioned JavaScript and CSS."""
 
 import argparse
+import json
 from hashlib import sha256
 from pathlib import Path
 from shutil import copy2, copytree
@@ -21,8 +22,11 @@ def main():
         digest.update(asset.relative_to(source).as_posix().encode() + b"\0")
         digest.update(sha256(asset.read_bytes()).digest())
 
-    release = Path("release-assets") / digest.hexdigest()[:16]
     index = (source / "index.html").read_text(encoding="utf-8")
+    digest.update(index.encode())
+    version = digest.hexdigest()[:16]
+    release = Path("release-assets") / version
+    index = index.replace("</head>", f'  <meta name="optical-bench-release" content="{version}">\n</head>', 1)
     for entry in ("bench.css", "js/editor.js"):
         reference = '"' + entry + '"'
         if index.count(reference) != 1:
@@ -35,6 +39,7 @@ def main():
         destination.parent.mkdir(parents=True, exist_ok=True)
         copy2(asset, destination)
     (output / "index.html").write_text(index, encoding="utf-8")
+    (output / "release.json").write_text(json.dumps({"version": version}) + "\n", encoding="utf-8")
     print(release.as_posix())
 
 

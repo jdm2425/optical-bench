@@ -61,4 +61,6 @@ The editor controller is in [editor.js](dist/js/editor.js), with viewport logic 
 
 ## GitHub Pages deployment
 
+An open hosted tab checks for new releases and shows **Update available** when there is a newer build. Finish autosaving before reloading.
+
 Run `python3 prepare_pages.py /path/to/gh-pages-checkout` against a checkout of the deployment branch. Commit and push that checkout to `gh-pages`. The script gives each set of JavaScript and CSS assets a content-based URL and retains earlier URLs for browsers that still have their HTML cached.

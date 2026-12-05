@@ -43,6 +43,8 @@ let generation = 0;
 let ready = false;
 let pendingSave;
 let saving = false;
+let latestRelease;
+const currentRelease = document.querySelector('meta[name="optical-bench-release"]')?.content;
 
 const view = new BenchCanvas(canvas, $('rulers'), $('scale'), $('zoom-level'), () => {
   if (ready) draw();
@@ -58,6 +60,20 @@ function toast(message, error = false) {
   node.hidden = false;
   node.innerHTML = icon(error ? 'info' : 'check', 15) + '<span>' + e(message) + '</span>';
   toastTimer = setTimeout(() => { node.hidden = true; }, 4600);
+}
+
+function checkForRelease() {
+  if (!currentRelease || document.hidden) return;
+  const url = new URL('release.json', location.href);
+  url.searchParams.set('check', Date.now());
+  fetch(url, { cache: 'no-store' })
+    .then((response) => response.ok ? response.json() : null)
+    .then((release) => {
+      if (typeof release?.version !== 'string' || !/^[a-f0-9]{16}$/.test(release.version)) return;
+      latestRelease = release.version;
+      $('release-update').hidden = latestRelease === currentRelease;
+    })
+    .catch(() => { /* An unavailable update check should not interrupt editing. */ });
 }
 
 function saveStatus(message, state = '') {
@@ -403,6 +419,16 @@ async function attachFiles(input, spectrum) {
 }
 
 const actions = {
+  'apply-release'() {
+    if (!latestRelease || latestRelease === currentRelease) return;
+    if (saving || $('save-status').dataset.state === 'error') {
+      toast(saving ? 'Wait for autosave to finish, then update.' : 'Autosave is unavailable. Download the project before reloading.', true);
+      return;
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('release', latestRelease);
+    location.replace(url);
+  },
   'open-project': () => $('project-file').click(),
   'save-project': saveProject,
   'export-figure': openExport,
@@ -882,3 +908,10 @@ try {
 ready = true;
 view.fit(project);
 refresh();
+
+if (currentRelease) {
+  checkForRelease();
+  document.addEventListener('visibilitychange', checkForRelease);
+  window.addEventListener('focus', checkForRelease);
+  window.setInterval(checkForRelease, 120000);
+}
